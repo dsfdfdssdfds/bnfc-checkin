@@ -176,6 +176,15 @@
   .backrow{display:flex;align-items:center;gap:8px;margin:0 0 12px}
   .linkbtn{background:none;border:0;color:var(--navy);font-weight:700;padding:6px 0;font-size:14px}
   .hidden{display:none!important}
+  .modal{position:fixed;inset:0;background:rgba(10,16,40,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    display:none;place-items:center;padding:22px;z-index:95}
+  .modal.on{display:grid}
+  .mbox{width:100%;max-width:360px;background:#fff;border:1px solid rgba(201,162,39,.35);border-radius:18px;padding:18px;
+    box-shadow:0 20px 60px rgba(10,16,40,.3)}
+  .mtitle{font-family:"Noto Serif TC",serif;font-weight:700;font-size:18px;color:var(--navy)}
+  .minput{width:100%;padding:12px 13px;border:1.5px solid #d7ddef;border-radius:12px;font-size:16px;
+    letter-spacing:1.5px;font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
+  .minput:focus{outline:2px solid rgba(201,162,39,.35);border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -291,6 +300,19 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- manual input -->
+<div class="modal" id="manualModal">
+  <div class="mbox">
+    <div class="mtitle">手動輸入入場碼</div>
+    <div class="small muted" style="margin:4px 0 10px">可輸入：入場碼（12 位）／QR 連結／枱號-座位（例 18-7）</div>
+    <input id="manualInput" class="minput" autocomplete="off" autocapitalize="characters" placeholder="例如 8A2C4E6F9B1D">
+    <div class="acts" style="margin-top:12px">
+      <button class="btn ghost" id="manualCancel">取消</button>
+      <button class="btn" id="manualOk">確定</button>
+    </div>
+  </div>
+</div>
 
 <script></script>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
@@ -10537,6 +10559,9 @@ function handleScan(raw){
   const tok=tokenFrom(raw);
   const g=S.guests.find(x=>x.token===tok);
   if(!g){ showResult('miss', null, raw); return; }
+  handleGuest(g);
+}
+function handleGuest(g){
   if(g.status==='in'){ showResult('dup', g); return; }
   const at=new Date().toISOString();
   g.status='in'; g.at=at;
@@ -10575,9 +10600,29 @@ $('#btnAdmin').onclick=()=>{ if(S.staff){ renderAdmin(); show('viewAdmin'); } el
 $('#btnBackHome').onclick=()=>show('viewHome');
 $('#btnBackScan').onclick=()=>{ S.staff=false; save(); show('viewHome'); };
 $('#btnManual').onclick=()=>{
-  const v=prompt('輸入入場碼（或者貼上 QR 連結）');
-  if(v) handleScan(v);
+  const m=$('#manualModal'); $('#manualInput').value=''; m.classList.add('on');
+  setTimeout(()=>$('#manualInput').focus(),60);
 };
+$('#manualCancel').onclick=()=>$('#manualModal').classList.remove('on');
+$('#manualModal').addEventListener('click',e=>{ if(e.target.id==='manualModal') $('#manualModal').classList.remove('on'); });
+$('#manualOk').onclick=submitManual;
+$('#manualInput').addEventListener('keydown',e=>{ if(e.key==='Enter') submitManual(); });
+
+function submitManual(){
+  const raw=$('#manualInput').value.trim();
+  if(!raw){ return; }
+  $('#manualModal').classList.remove('on');
+  const bySeat=findByTableSeat(raw);
+  if(bySeat){ handleGuest(bySeat); return; }
+  handleScan(raw);
+}
+function findByTableSeat(raw){
+  const s=String(raw).toUpperCase().replace(/[枱座位號\s]/g,'');
+  const m=s.match(/^(VIP[12]|\d{1,2})[-–—/](\d{1,2})$/);
+  if(!m) return null;
+  const table=m[1], seat=String(Number(m[2]));
+  return S.guests.find(g=>String(g.table).toUpperCase()===table && String(Number(g.seat))===seat) || null;
+}
 
 renderMini();
 })();
