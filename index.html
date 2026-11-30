@@ -2,337 +2,263 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>BNFC 晚宴 QR 報到系統 · 方案與示範</title>
+<meta name="theme-color" content="#1B2A6B">
+<title>BNFC 晚宴報到</title>
 <style>
   :root{
-    --navy:#1B2A6B; --navy2:#101a44; --gold:#C9A227; --gold2:#f0d583;
-    --bg:#f4f5f9; --card:#fff; --ink:#1b2233; --muted:#68708a;
-    --ok:#12805c; --okbg:#e6f7f0; --bad:#c62828; --badbg:#fdecec;
-    --warn:#a86200; --warnbg:#fff3e0; --line:#e3e6ef;
+    --navy:#1B2A6B; --navy2:#131f4f; --gold:#C9A227; --gold2:#EFD98A;
+    --ink:#1b2233; --muted:#6b7390; --line:#e3e7f1; --bg:#f6f7fb;
+    --ok:#12805c; --okbg:#e9f8f1; --bad:#c62828; --badbg:#fdecec;
+    --warn:#a86200; --warnbg:#fff4e2;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--bg);color:var(--ink);
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg);color:var(--ink);
     font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif;
-    font-size:15px;line-height:1.6}
-  h1,h2,h3{line-height:1.35;margin:0 0 .5em}
-  a{color:var(--navy)}
-  .wrap{max-width:960px;margin:0 auto;padding:0 16px 64px}
-  header.top{background:linear-gradient(135deg,var(--navy2),var(--navy) 60%,#2c3f8f);color:#fff;padding:22px 0 0}
-  header.top .wrap{padding-bottom:0}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px}
-  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--gold)}
-  .eyebrow{color:var(--gold2);font-size:12.5px;letter-spacing:2px;margin-bottom:6px}
-  header.top h1{font-size:23px;margin:2px 0 4px;font-weight:700}
-  header.top p{margin:0;color:#cdd5f0;font-size:13.5px}
-  nav.tabs{display:flex;gap:4px;margin-top:18px;overflow:auto;scrollbar-width:none}
-  nav.tabs::-webkit-scrollbar{display:none}
-  nav.tabs button{flex:0 0 auto;border:0;background:rgba(255,255,255,.08);color:#cfd6ef;
-    padding:11px 16px;border-radius:10px 10px 0 0;font:inherit;font-weight:600;cursor:pointer}
-  nav.tabs button.on{background:var(--bg);color:var(--navy)}
-  section.panel{display:none;padding-top:22px}
-  section.panel.on{display:block}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 14px;
-    box-shadow:0 1px 2px rgba(20,30,70,.04)}
-  .card.tight{padding:14px}
-  h2.sec{font-size:18px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}
-  h2.sec:first-child{margin-top:0}
-  h2.sec .n{width:26px;height:26px;border-radius:8px;background:var(--navy);color:#fff;font-size:13px;
-    display:grid;place-items:center;flex:0 0 auto}
-  .lead{font-size:15px;color:#39405a}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:720px){.grid2{grid-template-columns:1fr}}
-  .kpi{display:flex;gap:10px;flex-wrap:wrap}
-  .kpi > div{flex:1 1 120px;background:#f8f9fd;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-  .kpi b{display:block;font-size:24px;line-height:1.2;color:var(--navy)}
-  .kpi span{font-size:12.5px;color:var(--muted)}
-  table{width:100%;border-collapse:collapse;font-size:13.5px}
-  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{color:var(--muted);font-weight:600;font-size:12.5px}
-  ul,ol{padding-left:1.25em;margin:.4em 0}
-  li{margin:.28em 0}
-  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef1fa;color:#39405a;font-weight:600}
-  .tag.member{background:#eaf0ff;color:#26408f}
-  .tag.guest{background:#fff2e0;color:#8a5200}
-  .tag.staff{background:#e8f7ef;color:#0f6b4c}
+    font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;cursor:pointer}
+  .app{min-height:100%;display:flex;flex-direction:column}
+
+  /* header */
+  header.top{
+    background:linear-gradient(135deg,var(--navy2),var(--navy) 60%,#2a3d86);
+    color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
+    position:sticky;top:0;z-index:30;box-shadow:0 2px 12px rgba(16,26,68,.18)
+  }
+  .toprow{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:640px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .brand .mark{width:9px;height:9px;border-radius:50%;background:var(--gold);flex:0 0 auto}
+  .brand .t{font-weight:700;letter-spacing:.4px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand .s{font-size:11px;color:#c9d2f0;margin-top:1px}
+  .adminbtn{
+    display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);color:#fff;
+    border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;flex:0 0 auto
+  }
+  .adminbtn:active{background:rgba(255,255,255,.22)}
+  .goldline{height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.9}
+
+  main{flex:1;width:100%;max-width:640px;margin:0 auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+
+  /* home */
+  .hero{text-align:center;padding:10px 6px 4px}
+  .hero .eyebrow{font-size:12px;letter-spacing:3px;color:var(--gold);font-weight:700}
+  .hero h1{font-size:21px;margin:8px 0 6px;font-weight:800;color:var(--navy);letter-spacing:.2px;text-wrap:balance}
+  .hero p{margin:0 auto;color:var(--muted);font-size:14px;max-width:340px}
+  .startwrap{margin:26px 0 0;text-align:center}
+  .bigbtn{
+    width:100%;max-width:360px;border:0;border-radius:16px;padding:17px 20px;
+    background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07;font-weight:800;font-size:17px;
+    box-shadow:0 10px 24px rgba(201,162,39,.35);display:inline-flex;align-items:center;justify-content:center;gap:10px
+  }
+  .bigbtn:active{transform:translateY(1px)}
+  .hint{margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .stats-mini{display:flex;gap:10px;margin:26px 0 0}
+  .chip{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center}
+  .chip b{display:block;font-size:22px;color:var(--navy);line-height:1.2}
+  .chip span{font-size:11.5px;color:var(--muted)}
+
+  /* scanner stage */
+  .stage{
+    position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column
+  }
+  .stage.on{display:flex}
+  .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .stage .shade{position:absolute;inset:0;background:radial-gradient(ellipse at center, transparent 34%, rgba(0,0,0,.55) 100%)}
+  .frame{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(72vw,320px);aspect-ratio:1/1;border-radius:22px;
+    box-shadow:0 0 0 9999px rgba(0,0,0,.42);
+    border:3px solid rgba(255,255,255,.9)
+  }
+  .frame:before,.frame:after{content:"";position:absolute;width:34px;height:34px;border:4px solid var(--gold);border-radius:6px}
+  .frame:before{left:-6px;top:-6px;border-right:0;border-bottom:0}
+  .frame:after{right:-6px;bottom:-6px;border-left:0;border-top:0}
+  .stage .tip{
+    position:absolute;left:0;right:0;top:calc(50% + min(36vw,160px) + 18px);
+    text-align:center;color:#fff;font-size:14px;opacity:.92;padding:0 24px
+  }
+  .stage .topbar{
+    position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;color:#fff;z-index:2
+  }
+  .stage .topbar .ttl{font-size:14px;font-weight:700;opacity:.9}
+  .iconbtn{width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.28);
+    color:#fff;display:grid;place-items:center}
+  .stage .bottom{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));text-align:center;z-index:2}
+  .stage .bottom button{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:9px 16px;font-size:13px}
+
+  /* result sheet */
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;
+    border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+    box-shadow:0 -12px 40px rgba(10,16,40,.28);transform:translateY(110%);transition:transform .22s ease;
+    max-height:72vh;overflow:auto
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet .grab{width:44px;height:5px;border-radius:99px;background:#dfe3ef;margin:0 auto 12px}
+  .res-ok{background:var(--okbg);border:1.5px solid #a9dcc7;border-radius:16px;padding:14px 16px}
+  .res-dup{background:var(--badbg);border:1.5px solid #f0b7b7;border-radius:16px;padding:14px 16px}
+  .res-miss{background:var(--warnbg);border:1.5px solid #f0cfa0;border-radius:16px;padding:14px 16px}
+  .res-ok .title{color:var(--ok);font-weight:800;font-size:18px}
+  .res-dup .title{color:var(--bad);font-weight:800;font-size:18px}
+  .res-miss .title{color:var(--warn);font-weight:800;font-size:16px}
+  .seatrow{display:flex;gap:8px;align-items:flex-end;margin-top:6px}
+  .seatrow .tnum{font-size:40px;font-weight:800;color:var(--navy);line-height:1}
+  .seatrow .lbl{font-size:12px;color:var(--muted);padding-bottom:5px}
+  .meta{margin-top:8px;font-size:13px;color:#39405a}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.5px}
+  .sheet .acts{display:flex;gap:10px;margin-top:14px}
+  .btn{flex:1;border:0;border-radius:12px;padding:13px;font-weight:700;background:var(--navy);color:#fff}
+  .btn.ghost{background:#fff;color:var(--navy);border:1.5px solid #ccd3e8}
+  .btn.gold{background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07}
+
+  /* admin */
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+  .kpi b{display:block;font-size:26px;color:var(--navy);line-height:1.15}
+  .kpi span{font-size:12px;color:var(--muted)}
+  .hall{margin:0 0 12px}
+  .hall h3{margin:0 0 6px;font-size:14px;color:var(--navy)}
+  .bar{display:grid;grid-template-columns:86px 1fr 52px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}
+  .track{background:#eef1f8;border-radius:99px;height:9px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,#2c3f8f,#5b74d6);border-radius:99px}
+  .list .row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eef0f7;font-size:13px}
+  .list .row:last-child{border-bottom:0}
+  .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:16px auto 0}
+  .pinpad button{aspect-ratio:1.5/1;border-radius:12px;border:1.5px solid #d7ddef;background:#fff;font-size:19px;font-weight:700}
+  .dots{display:flex;gap:10px;justify-content:center;margin:12px 0 2px}
+  .dots i{width:12px;height:12px;border-radius:50%;background:#dfe4f2}
+  .dots i.on{background:var(--navy)}
   .muted{color:var(--muted)}
   .small{font-size:12.5px}
-  .callout{border-left:4px solid var(--gold);background:#fffaf0;padding:12px 14px;border-radius:0 10px 10px 0;margin:12px 0}
-  .callout.danger{border-color:#d94b4b;background:#fdf1f1}
-  .btn{appearance:none;border:0;border-radius:11px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;
-    background:var(--navy);color:#fff}
-  .btn.ghost{background:#fff;color:var(--navy);border:1.5px solid #ccd3e8}
-  .btn.gold{background:linear-gradient(135deg,#e0b93a,#c9a227);color:#28220a}
-  .btn.bad{background:#fdeaea;color:#a52020;border:1.5px solid #f3c9c9}
-  .btn:disabled{opacity:.55;cursor:not-allowed}
-  .btn.sm{padding:8px 12px;font-size:13px;border-radius:9px}
-  input,select,textarea{font:inherit;padding:11px 12px;border:1.5px solid #d6dbea;border-radius:10px;width:100%;background:#fff;color:var(--ink)}
-  input:focus,select:focus,textarea:focus{outline:2px solid #b9c6f2;border-color:#8fa3e8}
-  label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:10px 0 4px}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .phone{max-width:430px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:20px;
-    box-shadow:0 10px 30px rgba(20,30,70,.10);overflow:hidden}
-  .phone .bar{background:var(--navy);color:#fff;padding:10px 14px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
-  .phone .body{padding:14px;background:#f7f8fc;min-height:520px}
-  .seg{display:flex;background:#eceffa;border-radius:11px;padding:3px;margin-bottom:12px}
-  .seg button{flex:1;border:0;background:transparent;padding:9px;border-radius:9px;font:inherit;font-weight:700;color:#5a6382;cursor:pointer;font-size:13px}
-  .seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(20,30,70,.12)}
-  .tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
-  .ticket{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;cursor:pointer;
-    box-shadow:0 1px 2px rgba(20,30,70,.04);transition:.15s}
-  .ticket:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(20,30,70,.10)}
-  .ticket .qr{width:132px;height:132px;margin:0 auto 8px;display:grid;place-items:center}
-  .ticket .qr img,.ticket .qr canvas{width:132px!important;height:132px!important}
-  .ticket .nm{font-weight:700}
-  .ticket .tb{font-size:12.5px;color:var(--muted)}
-  .modal{position:fixed;inset:0;background:rgba(10,16,40,.72);display:none;place-items:center;padding:20px;z-index:50}
-  .modal.on{display:grid}
-  .modal .box{background:#fff;border-radius:20px;padding:22px;max-width:360px;width:100%;text-align:center}
-  .modal .box .qr{width:260px;height:260px;margin:6px auto 10px;display:grid;place-items:center}
-  .modal .box .qr img,.modal .box .qr canvas{width:260px!important;height:260px!important}
-  .pin{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;max-width:250px;margin:12px auto}
-  .pin button{aspect-ratio:1/1;border-radius:14px;border:1.5px solid #d7ddef;background:#fff;font-size:20px;font-weight:700;cursor:pointer}
-  .pin button:active{background:#eef2ff}
-  .pin-dots{display:flex;gap:10px;justify-content:center;margin:10px 0 4px}
-  .pin-dots i{width:13px;height:13px;border-radius:50%;background:#dfe4f2}
-  .pin-dots i.on{background:var(--navy)}
-  .scanbox{position:relative;border-radius:16px;overflow:hidden;background:#0b1024;aspect-ratio:4/3;display:grid;place-items:center}
-  .scanbox video{width:100%;height:100%;object-fit:cover}
-  .scanbox .cap{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#fff;font-size:12px;opacity:.85}
-  .scanline{position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,#e8c75a,transparent);
-    top:20%;animation:sl 2.4s ease-in-out infinite}
-  @keyframes sl{0%,100%{top:18%}50%{top:78%}}
-  .result{border-radius:16px;padding:16px;margin-top:12px;border:1.5px solid}
-  .result.ok{background:var(--okbg);border-color:#9fd8c3}
-  .result.dup{background:var(--badbg);border-color:#f0b4b4}
-  .result.miss{background:var(--warnbg);border-color:#f0cfa0}
-  .result .big{font-size:25px;font-weight:800;line-height:1.25;margin:2px 0 6px}
-  .result .dupmsg{color:var(--bad);font-weight:800;font-size:16px}
-  .offline-banner{background:#3b2a00;color:#ffdf9a;padding:9px 12px;border-radius:10px;font-size:12.5px;margin-bottom:10px;display:none}
-  .offline-banner.on{display:block}
-  .switch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
-  .switch input{width:auto}
-  .guestrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-  .guestrow:last-child{border-bottom:0}
-  .bars .b{display:grid;grid-template-columns:52px 1fr 56px;gap:8px;align-items:center;margin:7px 0;font-size:12.5px}
-  .bars .track{background:#eceff7;border-radius:999px;height:10px;overflow:hidden}
-  .bars .fill{height:100%;background:linear-gradient(90deg,#2c3f8f,#5b74d6);border-radius:999px}
-  .timeline{position:relative;margin-left:6px;padding-left:20px;border-left:2px solid #dfe3f0}
-  .tl{position:relative;padding:0 0 16px}
-  .tl:before{content:"";position:absolute;left:-27px;top:5px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--navy)}
-  .tl.done:before{background:var(--gold);border-color:var(--gold)}
-  .tl b{display:block;font-size:13.5px}
-  .tl span{font-size:12.5px;color:var(--muted)}
-  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#1b2233;color:#fff;padding:11px 16px;
-    border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
-  .toast.on{opacity:1;bottom:32px}
-  footer{margin-top:30px;font-size:12px;color:#8b92a8;text-align:center}
-  .demo-note{background:#eef2ff;border:1px dashed #b9c6f2;color:#39405a;border-radius:12px;padding:10px 12px;font-size:12.5px;margin-bottom:14px}
-  .shake{animation:sh .4s}
-  @keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-</style>
-<style>
-  .tk-ev{font-size:10px;letter-spacing:1px;color:#7A6A55;margin-bottom:4px;font-weight:600}
-  .tkt{background:#FBF7EC;border:2px solid #B8934A;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(18,51,42,.16)}
-  .tkt-head{background:#12332A;color:#fff;padding:13px 14px 11px;text-align:center;border-bottom:3px solid #B8934A}
-  .tkt-head .org{font-size:11px;color:#D9BE86;font-weight:600;letter-spacing:1px}
-  .tkt-head .ev{font-size:16.5px;font-weight:800;margin-top:3px;line-height:1.3}
-  .tkt-head .sub{font-size:10px;color:#dfe9e2;margin-top:3px;line-height:1.5}
-  .tkt-body{padding:12px 14px 13px;text-align:center}
-  .tkt-name{font-size:23px;font-weight:800;color:#12332A;line-height:1.25;word-break:break-word}
-  .tkt-badge{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:999px;color:#fff;font-size:11px;font-weight:700;letter-spacing:.6px;max-width:100%;overflow-wrap:anywhere}
-  .tkt-boxes{display:flex;gap:10px;margin:10px 0 4px}
-  .tkt-boxes .box{flex:1;background:#fff;border:2px solid #B8934A;border-radius:12px;padding:5px 4px 7px}
-  .tkt-boxes span{display:block;font-size:9.5px;color:#7A6A55;font-weight:600;letter-spacing:.5px}
-  .tkt-boxes b{display:block;font-size:28px;color:#12332A;font-weight:800;line-height:1.2}
-  .tkt-boxes b.vipsm{font-size:15px;padding:6px 0}
-  .tkt .qr{width:200px;height:200px;margin:6px auto 4px;display:grid;place-items:center;background:#fff;border-radius:10px;padding:8px}
-  .tkt .qr img,.tkt .qr canvas{width:184px!important;height:184px!important}
-  .tkt-cod{font-family:ui-monospace,monospace;letter-spacing:1.2px;font-size:11.5px;color:#12332A;margin-top:4px}
-  .tkt-foot{font-size:10px;color:#5C6B62;margin-top:5px;line-height:1.5}
-  .samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}
-  .roster{width:100%;border-collapse:collapse;font-size:13px}
-  .roster th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
-  .roster td{padding:6px;border-bottom:1px solid #eef0f7;vertical-align:middle}
-  .roster select,.roster input{padding:6px 8px;border-radius:8px;border:1.5px solid #dfe3f0;font-size:12.5px;width:100%;background:#fff;color:var(--ink)}
-  .roster tr.at td{background:#f6fdf9}
-  .roster .nm{font-weight:700}
-  .tkt.sm .tkt-head{padding:11px 10px 9px}
-  .tkt.sm .tkt-head .ev{font-size:14px}
-  .tkt.sm .tkt-head .sub{font-size:9px}
-  .tkt.sm .tkt-name{font-size:18px}
-  .tkt.sm .tkt-boxes b{font-size:23px}
-  .tkt.sm .qr{width:150px;height:150px}
-  .tkt.sm .qr img,.tkt.sm .qr canvas{width:134px!important;height:134px!important}
-  .tkt.big{max-width:360px;margin:0 auto}
-  .tkt.big .tkt-name{font-size:30px}
-  .tkt.big .tkt-boxes b{font-size:36px}
-  .tkt.big .qr{width:280px;height:280px}
-  .tkt.big .qr img,.tkt.big .qr canvas{width:264px!important;height:264px!important}
-  .hallcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
-  .hallhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-  .hallhead h3{font-size:15.5px;margin:0}
-  .hallhead .sub{font-size:12.5px;color:var(--muted)}
-  .hallstat{font-size:12.5px;color:var(--muted)}
-  .seatline{display:grid;grid-template-columns:40px 1fr 34px;gap:8px;padding:5px 0;border-bottom:1px dashed #e8ebf4;font-size:12.5px;align-items:center}
-  .seatline:last-child{border-bottom:0}
-  .seatline .no{color:#8b92a8;font-variant-numeric:tabular-nums}
-  .seatline .box{width:16px;height:16px;border:1.5px solid #b9c0d6;border-radius:4px}
-  .halltag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;background:#f0f2fa;color:#4a5473;font-weight:600}
-  .vip{background:#fdf0da;color:#8a5200}
-  .tblgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-  .tblbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-  .tblbox h4{margin:0 0 4px;font-size:13.5px;display:flex;justify-content:space-between}
-  .tblbox h4 span{font-weight:600;color:var(--muted);font-size:11.5px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1b2233;color:#fff;padding:10px 15px;
+    border-radius:11px;font-size:13px;opacity:0;transition:.25s;z-index:99;pointer-events:none;max-width:90vw}
+  .toast.on{opacity:1;bottom:34px}
+  .backrow{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+  .linkbtn{background:none;border:0;color:var(--navy);font-weight:700;padding:6px 0;font-size:14px}
+  .hidden{display:none!important}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="wrap">
-    <div class="eyebrow">BNFC · 2026.12.04 · 彩福皇宴</div>
-    <div class="brand"><span class="dot"></span>BNFC 晚宴 QR 報到系統</div>
-    <h1>方案 + 可試用示範</h1>
-    <p><b style="color:#f0d583">預覽版</b> · 示範資料，未接真實名單 · 手機開網頁即用 · 斷網照掃、復網自動補傳</p>
-    <nav class="tabs" id="tabs">
-      <button data-tab="plan" class="on">① 方案與時間表</button>
-      <button data-tab="tickets">② 賓客電子票</button>
-      <button data-tab="checkin">③ 工作人員報到</button>
-      <button data-tab="stats">④ 主辦即時統計</button>
-      <button data-tab="roster">⑤ 名單與編座</button>
-    </nav>
-  </div>
-</header>
-
-<div class="wrap">
-
-<section class="panel on" id="tab-plan">
-  <div class="demo-note">第 ②–④ 頁係<b>可立即試用嘅示範</b>：14 位虛構賓客、已用你嗰張平面圖嘅真實枱號（兩個廳、48 張編號枱＋2 張 VIP 枱）。未接真實名單，亦未改動 bnfc.hk 任何嘢。</div>
-
-  <h2 class="sec"><span class="n">1</span>先講結論</h2>
-  <div class="card">
-    <p class="lead" style="margin-top:0">4 日夠做，但功能要收窄到「門口一定行」：<b>每人一張 QR 電子票（印埋枱號＋座位號＋分會）、4 部手機掃碼報到、重複掃即時紅色警示、冇票可搜尋／即場新增、主辦睇即時統計（按廳按枱）、斷網照運作</b>。其餘（座位表編輯、自動發票、報名表改版）今次唔做。</p>
-    <p style="margin-bottom:0" class="small muted">技術上唔另起系統：用 bnfc.hk 現有嘅 PocketBase 後台（已經有 events、event_registrations、users 同名單資料），加 3 個新資料表同一版手機網頁；工作人員頁放喺獨立子網域 <b>checkin.bnfc.hk</b>，唔會撞 Coderick 嘅網站部署。</p>
-  </div>
-
-  <h2 class="sec"><span class="n">2</span>枱號結構（已按你嘅平面圖）</h2>
-  <div class="card">
-    <table>
-      <tr><th style="width:26%">廳</th><th>枱號</th><th style="width:18%">數量</th></tr>
-      <tr><td><b>皇宴升降大禮堂</b><br><span class="small muted">主廳</span></td>
-        <td>1–3、5–13、15–23、25–28<br><span class="small">另加 <b>VIP Table 1</b>、<b>VIP Table 2</b>（平面圖原標「主家1／主家2」）</span></td>
-        <td>25 張編號枱<br>＋2 張 VIP</td></tr>
-      <tr><td><b>星際禮堂</b></td><td>29–33、35–43、45–53</td><td>23 張</td></tr>
-      <tr><td><b>合計</b></td><td colspan="2"><b>48 張編號枱 ＋ 2 張 VIP 枱 = 50 張</b>；每枱 12 位，座位號 1–12（全場最多 600 位）</td></tr>
-    </table>
-    <div class="callout">枱號跳過 4、14、24、34、44；所以系統嘅枱號欄位唔會用連續數字，統計頁會<b>分開兩個廳</b>顯示，VIP 枱寫成 VIP Table 1／2。</div>
-    <div class="callout" style="margin-bottom:0"><b>座位 1–12：</b>名單有座位號就跟；冇就按名單次序每枱由 1 排到 12 自動編座，工作人員可以喺後台改；同一枱第 13 人會即時報錯，唔會靜靜堆位。</div>
-  </div>
-
-  <h2 class="sec"><span class="n">3</span>系統點運作（5 步）</h2>
-  <div class="card">
-    <ol>
-      <li><b>入名單</b>：你俾 Excel／Google Sheet／截圖（姓名、枱號、座位、會員定嘉賓、電話、分會），我一次過 import，並自動對返 304 個會員帳戶補電話／電郵／分會。</li>
-      <li><b>派 token</b>：每人一個 128-bit 隨機碼，格式 <code>BNFC-7Q4M-9XKT-2WPD</code>，同姓名／電話／會員號完全無關，冇人估得到。</li>
-      <li><b>出電子票</b>：電郵內嵌 QR 圖 + 附件 PDF；WhatsApp 發一條「打開即見 QR」嘅連結（唔使登入、唔使裝 app）。票面有<b>晚宴名、日期、地點、姓名、枱號、座位號、分會、QR 同短 token</b>（token 俾人手輸入做後備）。</li>
-      <li><b>現場報到</b>：4 位工作人員手機開 <b>checkin.bnfc.hk</b>，4 位 PIN 登入，開相機掃。掃到即出：姓名、會員／嘉賓、<b>廳＋枱號＋座位</b>、報到時間。重複掃：紅字「<span style="color:#c62828;font-weight:700">已於 19:42 報到</span>」。</li>
-      <li><b>即時統計</b>：主辦電腦開同一個網址嘅統計頁，已到／未到、<b>按廳按枱</b>分佈、邊個工作人員掃咗幾多，即時更新；另可列印按枱點名表做後備。</li>
-    </ol>
-  </div>
-
-  <h2 class="sec"><span class="n">4</span>三個關鍵設計（點解門口一定行得通）</h2>
-  <div class="grid2">
-    <div class="card tight">
-      <h3 style="font-size:15px">斷網都掃得</h3>
-      <p class="small" style="margin:0">工作人員一登入，就把<b>加密後</b>嘅名單（姓名、枱號、座位、token）下載落手機。掃碼時喺手機本地判斷，唔使等網絡。每筆紀錄有獨立編號，恢復網絡自動補傳；伺服器用編號去重，<b>唔會漏、唔會重複</b>。場地 Wi-Fi 差都用自己 4G/5G。</p>
+<div class="app">
+  <header class="top">
+    <div class="toprow">
+      <div class="brand">
+        <span class="mark"></span>
+        <div>
+          <div class="t" id="brandTitle">BNFC 12 周年晚宴</div>
+          <div class="s">2026.12.04 · 彩福皇宴</div>
+        </div>
+      </div>
+      <button class="adminbtn" id="btnAdmin">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg>
+        管理
+      </button>
     </div>
-    <div class="card tight">
-      <h3 style="font-size:15px">4 部機同時掃都唔會亂</h3>
-      <p class="small" style="margin:0">同一個人被兩部機同時掃，只有最早嗰筆算「成功」，第二部機會顯示「已於 xx:xx 報到」。統計數字唔會重覆計。</p>
-    </div>
-    <div class="card tight">
-      <h3 style="font-size:15px">名單唔會公開</h3>
-      <p class="small" style="margin:0">新資料表嘅 API 只准已登入工作人員讀；活動完自動失效，手機 cache 自動清除。順帶一提：現時網站嘅會員名錄 API 係公開可讀，係另一個要修嘅保安問題（唔屬今次範圍）。</p>
-    </div>
-    <div class="card tight">
-      <h3 style="font-size:15px">4 位 PIN 嘅取捨</h3>
-      <p class="small" style="margin:0">4 位 PIN 只有 1 萬組合，靠「錯 5 次鎖 10 分鐘」＋活動後即時失效＋只開 4 部機補救。想更穩可以改 6 位（你話事，預設照你講用 4 位）。</p>
-    </div>
-  </div>
+  </header>
+  <div class="goldline"></div>
 
-  <h2 class="sec"><span class="n">5</span>時間表（今日 11/30 起）</h2>
-  <div class="card">
-    <div class="timeline">
-      <div class="tl done"><b>11/30（今日）· 確認 + 收名單</b><span>已確認 12 周年同一場、已收到枱位圖；等名單。</span></div>
-      <div class="tl"><b>12/1（二）· 建系統 + 內部測試</b><span>Import 名單、出測試票、4 部手機試掃、修正。</span></div>
-      <div class="tl"><b>12/2（三）· 正式發票</b><span>分批發電郵 + WhatsApp；未收到嘅有清單俾你跟。</span></div>
-      <div class="tl"><b>12/3（四）· 全流程綵排 + 凍結名單</b><span>飛航模式、重複掃、搜尋、walk-in、兩人同時掃；18:00 後只加不改；列印按枱點名表。</span></div>
-      <div class="tl"><b>12/4（五）· 現場</b><span>17:00 系統 standby、列印後備名單；18:30 開門；我在線支援到 21:00。</span></div>
-    </div>
-  </div>
+  <main>
+    <!-- home -->
+    <section id="viewHome">
+      <div class="hero">
+        <div class="eyebrow">BNFC 晚宴報到</div>
+        <h1>請開啟鏡頭，掃描出席者 QR code</h1>
+        <p>按下按鈕後，將出席者嘅 QR code 對準畫面中央框內即可。</p>
+      </div>
+      <div class="startwrap">
+        <button class="bigbtn" id="btnStart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          開啟鏡頭
+        </button>
+        <div class="hint" id="camHint">第一次使用時，瀏覽器會問你是否允許相機。</div>
+      </div>
 
-  <h2 class="sec"><span class="n">6</span>我要你 1 樣嘢：名單</h2>
-  <div class="card">
-    <table>
-      <tr><th style="width:30%">要咩</th><th>格式</th></tr>
-      <tr><td><b>賓客名單</b></td><td>Excel／Google Sheet／WhatsApp 截圖都得。最少：<b>姓名＋枱號</b>；有座位號、會員／嘉賓、分會、電話更好。<br><span class="small muted">冇座位號我可以用枱號＋先到先得方法臨場安排。</span></td></tr>
-    </table>
-    <div class="callout" style="margin-bottom:0">枱位圖已經收到，<b>名單一到就可以出 QR</b>，唔使再等其他嘢。</div>
-  </div>
+      <div class="stats-mini" id="miniStats">
+        <div class="chip"><b id="mArrived">0</b><span>已報到</span></div>
+        <div class="chip"><b id="mPending">0</b><span>未到</span></div>
+        <div class="chip"><b id="mTotal">0</b><span>總人數</span></div>
+      </div>
 
-  <h2 class="sec"><span class="n">7</span>風險同取捨（先講明）</h2>
-  <div class="card">
-    <ul style="margin:0">
-      <li><b>WhatsApp 唔可以自動附圖</b>（冇 API）：會發連結，打開即見 QR；想直接收到圖就要靠電郵。</li>
-      <li><b>名單未到</b>：冇名單就出唔到票，統計亦只會係空殼；所以呢一步最關鍵。</li>
-      <li><b>舊電話／長者</b>：電子票會同時出 PDF，可以列印；現場亦有搜尋姓名嘅後備方案。</li>
-      <li><b>4 位 PIN</b>：如上，靠鎖定 + 短有效期補救。</li>
-      <li><b>網站標題</b>：「10 週年→12 週年」由網站嗰邊改，呢條線只做報到系統，唔會兩邊同時改同一個檔。</li>
-    </ul>
-  </div>
-</section>
+      <div class="card" style="margin-top:16px">
+        <div class="small muted" style="margin-bottom:6px">掃不到 QR？</div>
+        <button class="linkbtn" id="btnManual">手動輸入入場碼</button>
+      </div>
+    </section>
 
-<section class="panel" id="tab-tickets">
-  <div class="demo-note">示範用虛構賓客。真實版本每張票嘅 QR 都係隨機碼，同姓名／電話無關；點一下張票可以放大到全螢幕出示。</div>
-  <div class="card" style="padding:16px">
-    <div class="row" style="justify-content:space-between;margin-bottom:10px">
-      <h3 style="font-size:15px;margin:0">票面樣板（名單未到，先睇效果）</h3>
-      <span class="small muted">枱號、座位最大；分會名太長會自動換行</span>
-    </div>
-    <div class="samples" id="samples"></div>
-  </div>
-  <div class="row" style="justify-content:space-between;margin-bottom:12px">
-    <div class="muted small">共 <b id="tk-count">14</b> 位 · 分佈兩個廳</div>
-    <div class="muted small">QR 內容：<code id="tk-sample">BNFC-…</code></div>
-  </div>
-  <div class="tickets" id="tk-grid"></div>
-</section>
+    <!-- admin gate -->
+    <section id="viewPin" class="hidden">
+      <div class="backrow"><button class="linkbtn" id="btnBackHome">← 返回掃描</button></div>
+      <div class="card" style="text-align:center">
+        <div class="small muted">管理專用</div>
+        <div style="font-size:19px;font-weight:800;color:var(--navy);margin-top:2px">輸入 4 位 PIN</div>
+        <div class="dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+        <div id="pinErr" class="small" style="color:var(--bad);height:18px"></div>
+        <div class="pinpad" id="pinPad">
+          <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+          <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+          <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+          <button data-k="clear">清除</button><button data-k="0">0</button><button data-k="del">⌫</button>
+        </div>
+      </div>
+    </section>
 
-<section class="panel" id="tab-checkin">
-  <div class="demo-note">示範 PIN：<b>1234</b>。相機掃碼要喺 https 網址先開得；呢個檔案用下面「模擬掃描」試流程。</div>
-  <div class="phone">
-    <div class="bar"><span id="ci-title">BNFC 報到 · 未登入</span><span id="ci-clock">--:--</span></div>
-    <div class="body" id="ci-body"></div>
-  </div>
-</section>
-
-<section class="panel" id="tab-stats">
-  <div class="demo-note">呢頁就係主辦電腦會見到嘅畫面；真實版本經即時連線更新，唔使 refresh。</div>
-  <div id="st-body"></div>
-</section>
-
-<section class="panel" id="tab-roster">
-  <div class="demo-note">呢頁就係「後台改名單」：名單到齊後可以改分會、調枱、改座位；未編座嘅可以一鍵自動編。所有改動即時反映喺電子票同報到頁。</div>
-  <div id="ro-body"></div>
-</section>
-
-<footer>BNFC 週年晚宴 QR 報到系統 · 方案示範 · 2026-11-30<br>示範資料全部虛構，枱號依 2026-12-04 場地平面圖</footer>
+    <!-- admin -->
+    <section id="viewAdmin" class="hidden">
+      <div class="backrow" style="justify-content:space-between">
+        <button class="linkbtn" id="btnBackScan">← 返回掃描</button>
+        <span class="small muted" id="adminWho">管理</span>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="kTotal">0</b><span>出席人數</span></div>
+        <div class="kpi"><b id="kIn">0</b><span>已簽到</span></div>
+        <div class="kpi"><b id="kOut">0</b><span>未到</span></div>
+        <div class="kpi"><b id="kPct">0%</b><span>出席率</span></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin:0 0 8px;font-size:14px">按廳、按枱</h3>
+        <div id="hallStats"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 6px;font-size:14px">最近簽到</h3>
+        <div class="list" id="recent"></div>
+      </div>
+    </section>
+  </main>
 </div>
 
-<div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
+<!-- scanner overlay -->
+<div class="stage" id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="shade"></div>
+  <div class="frame"></div>
+  <div class="topbar">
+    <div class="ttl">掃描 QR code</div>
+    <button class="iconbtn" id="btnCloseCam" aria-label="關閉">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="tip">將出席者嘅 QR code 對準中間框內</div>
+  <div class="bottom"><button id="btnTorch" class="hidden">開閃光燈</button></div>
+</div>
+
+<!-- result sheet -->
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <div id="sheetBody"></div>
+  <div class="acts">
+    <button class="btn gold" id="btnScanNext">繼續掃描</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script>var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this.parsedData=[];for(var b=[],d=0,e=this.data.length;e>d;d++){var f=this.data.charCodeAt(d);f>65536?(b[0]=240|(1835008&f)>>>18,b[1]=128|(258048&f)>>>12,b[2]=128|(4032&f)>>>6,b[3]=128|63&f):f>2048?(b[0]=224|(61440&f)>>>12,b[1]=128|(4032&f)>>>6,b[2]=128|63&f):f>128?(b[0]=192|(1984&f)>>>6,b[1]=128|63&f):b[0]=f,this.parsedData=this.parsedData.concat(b)}this.parsedData.length!=this.data.length&&(this.parsedData.unshift(191),this.parsedData.unshift(187),this.parsedData.unshift(239))}function b(a,b){this.typeNumber=a,this.errorCorrectLevel=b,this.modules=null,this.moduleCount=0,this.dataCache=null,this.dataList=[]}function i(a,b){if(void 0==a.length)throw new Error(a.length+"/"+b);for(var c=0;c<a.length&&0==a[c];)c++;this.num=new Array(a.length-c+b);for(var d=0;d<a.length-c;d++)this.num[d]=a[d+c]}function j(a,b){this.totalCount=a,this.dataCount=b}function k(){this.buffer=[],this.length=0}function m(){return"undefined"!=typeof CanvasRenderingContext2D}function n(){var a=!1,b=navigator.userAgent;return/android/i.test(b)&&(a=!0,aMat=b.toString().match(/android ([0-9]\.[0-9])/i),aMat&&aMat[1]&&(a=parseFloat(aMat[1]))),a}function r(a,b){for(var c=1,e=s(a),f=0,g=l.length;g>=f;f++){var h=0;switch(b){case d.L:h=l[f][0];break;case d.M:h=l[f][1];break;case d.Q:h=l[f][2];break;case d.H:h=l[f][3]}if(h>=e)break;c++}if(c>l.length)throw new Error("Too long data");return c}function s(a){var b=encodeURI(a).toString().replace(/\%[0-9a-fA-F]{2}/g,"a");return b.length+(b.length!=a?3:0)}a.prototype={getLength:function(){return this.parsedData.length},write:function(a){for(var b=0,c=this.parsedData.length;c>b;b++)a.put(this.parsedData[b],8)}},b.prototype={addData:function(b){var c=new a(b);this.dataList.push(c),this.dataCache=null},isDark:function(a,b){if(0>a||this.moduleCount<=a||0>b||this.moduleCount<=b)throw new Error(a+","+b);return this.modules[a][b]},getModuleCount:function(){return this.moduleCount},make:function(){this.makeImpl(!1,this.getBestMaskPattern())},makeImpl:function(a,c){this.moduleCount=4*this.typeNumber+17,this.modules=new Array(this.moduleCount);for(var d=0;d<this.moduleCount;d++){this.modules[d]=new Array(this.moduleCount);for(var e=0;e<this.moduleCount;e++)this.modules[d][e]=null}this.setupPositionProbePattern(0,0),this.setupPositionProbePattern(this.moduleCount-7,0),this.setupPositionProbePattern(0,this.moduleCount-7),this.setupPositionAdjustPattern(),this.setupTimingPattern(),this.setupTypeInfo(a,c),this.typeNumber>=7&&this.setupTypeNumber(a),null==this.dataCache&&(this.dataCache=b.createData(this.typeNumber,this.errorCorrectLevel,this.dataList)),this.mapData(this.dataCache,c)},setupPositionProbePattern:function(a,b){for(var c=-1;7>=c;c++)if(!(-1>=a+c||this.moduleCount<=a+c))for(var d=-1;7>=d;d++)-1>=b+d||this.moduleCount<=b+d||(this.modules[a+c][b+d]=c>=0&&6>=c&&(0==d||6==d)||d>=0&&6>=d&&(0==c||6==c)||c>=2&&4>=c&&d>=2&&4>=d?!0:!1)},getBestMaskPattern:function(){for(var a=0,b=0,c=0;8>c;c++){this.makeImpl(!0,c);var d=f.getLostPoint(this);(0==c||a>d)&&(a=d,b=c)}return b},createMovieClip:function(a,b,c){var d=a.createEmptyMovieClip(b,c),e=1;this.make();for(var f=0;f<this.modules.length;f++)for(var g=f*e,h=0;h<this.modules[f].length;h++){var i=h*e,j=this.modules[f][h];j&&(d.beginFill(0,100),d.moveTo(i,g),d.lineTo(i+e,g),d.lineTo(i+e,g+e),d.lineTo(i,g+e),d.endFill())}return d},setupTimingPattern:function(){for(var a=8;a<this.moduleCount-8;a++)null==this.modules[a][6]&&(this.modules[a][6]=0==a%2);for(var b=8;b<this.moduleCount-8;b++)null==this.modules[6][b]&&(this.modules[6][b]=0==b%2)},setupPositionAdjustPattern:function(){for(var a=f.getPatternPosition(this.typeNumber),b=0;b<a.length;b++)for(var c=0;c<a.length;c++){var d=a[b],e=a[c];if(null==this.modules[d][e])for(var g=-2;2>=g;g++)for(var h=-2;2>=h;h++)this.modules[d+g][e+h]=-2==g||2==g||-2==h||2==h||0==g&&0==h?!0:!1}},setupTypeNumber:function(a){for(var b=f.getBCHTypeNumber(this.typeNumber),c=0;18>c;c++){var d=!a&&1==(1&b>>c);this.modules[Math.floor(c/3)][c%3+this.moduleCount-8-3]=d}for(var c=0;18>c;c++){var d=!a&&1==(1&b>>c);this.modules[c%3+this.moduleCount-8-3][Math.floor(c/3)]=d}},setupTypeInfo:function(a,b){for(var c=this.errorCorrectLevel<<3|b,d=f.getBCHTypeInfo(c),e=0;15>e;e++){var g=!a&&1==(1&d>>e);6>e?this.modules[e][8]=g:8>e?this.modules[e+1][8]=g:this.modules[this.moduleCount-15+e][8]=g}for(var e=0;15>e;e++){var g=!a&&1==(1&d>>e);8>e?this.modules[8][this.moduleCount-e-1]=g:9>e?this.modules[8][15-e-1+1]=g:this.modules[8][15-e-1]=g}this.modules[this.moduleCount-8][8]=!a},mapData:function(a,b){for(var c=-1,d=this.moduleCount-1,e=7,g=0,h=this.moduleCount-1;h>0;h-=2)for(6==h&&h--;;){for(var i=0;2>i;i++)if(null==this.modules[d][h-i]){var j=!1;g<a.length&&(j=1==(1&a[g]>>>e));var k=f.getMask(b,d,h-i);k&&(j=!j),this.modules[d][h-i]=j,e--,-1==e&&(g++,e=7)}if(d+=c,0>d||this.moduleCount<=d){d-=c,c=-c;break}}}},b.PAD0=236,b.PAD1=17,b.createData=function(a,c,d){for(var e=j.getRSBlocks(a,c),g=new k,h=0;h<d.length;h++){var i=d[h];g.put(i.mode,4),g.put(i.getLength(),f.getLengthInBits(i.mode,a)),i.write(g)}for(var l=0,h=0;h<e.length;h++)l+=e[h].dataCount;if(g.getLengthInBits()>8*l)throw new Error("code length overflow. ("+g.getLengthInBits()+">"+8*l+")");for(g.getLengthInBits()+4<=8*l&&g.put(0,4);0!=g.getLengthInBits()%8;)g.putBit(!1);for(;;){if(g.getLengthInBits()>=8*l)break;if(g.put(b.PAD0,8),g.getLengthInBits()>=8*l)break;g.put(b.PAD1,8)}return b.createBytes(g,e)},b.createBytes=function(a,b){for(var c=0,d=0,e=0,g=new Array(b.length),h=new Array(b.length),j=0;j<b.length;j++){var k=b[j].dataCount,l=b[j].totalCount-k;d=Math.max(d,k),e=Math.max(e,l),g[j]=new Array(k);for(var m=0;m<g[j].length;m++)g[j][m]=255&a.buffer[m+c];c+=k;var n=f.getErrorCorrectPolynomial(l),o=new i(g[j],n.getLength()-1),p=o.mod(n);h[j]=new Array(n.getLength()-1);for(var m=0;m<h[j].length;m++){var q=m+p.getLength()-h[j].length;h[j][m]=q>=0?p.get(q):0}}for(var r=0,m=0;m<b.length;m++)r+=b[m].totalCount;for(var s=new Array(r),t=0,m=0;d>m;m++)for(var j=0;j<b.length;j++)m<g[j].length&&(s[t++]=g[j][m]);for(var m=0;e>m;m++)for(var j=0;j<b.length;j++)m<h[j].length&&(s[t++]=h[j][m]);return s};for(var c={MODE_NUMBER:1,MODE_ALPHA_NUM:2,MODE_8BIT_BYTE:4,MODE_KANJI:8},d={L:1,M:0,Q:3,H:2},e={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7},f={PATTERN_POSITION_TABLE:[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],G15:1335,G18:7973,G15_MASK:21522,getBCHTypeInfo:function(a){for(var b=a<<10;f.getBCHDigit(b)-f.getBCHDigit(f.G15)>=0;)b^=f.G15<<f.getBCHDigit(b)-f.getBCHDigit(f.G15);return(a<<10|b)^f.G15_MASK},getBCHTypeNumber:function(a){for(var b=a<<12;f.getBCHDigit(b)-f.getBCHDigit(f.G18)>=0;)b^=f.G18<<f.getBCHDigit(b)-f.getBCHDigit(f.G18);return a<<12|b},getBCHDigit:function(a){for(var b=0;0!=a;)b++,a>>>=1;return b},getPatternPosition:function(a){return f.PATTERN_POSITION_TABLE[a-1]},getMask:function(a,b,c){switch(a){case e.PATTERN000:return 0==(b+c)%2;case e.PATTERN001:return 0==b%2;case e.PATTERN010:return 0==c%3;case e.PATTERN011:return 0==(b+c)%3;case e.PATTERN100:return 0==(Math.floor(b/2)+Math.floor(c/3))%2;case e.PATTERN101:return 0==b*c%2+b*c%3;case e.PATTERN110:return 0==(b*c%2+b*c%3)%2;case e.PATTERN111:return 0==(b*c%3+(b+c)%2)%2;default:throw new Error("bad maskPattern:"+a)}},getErrorCorrectPolynomial:function(a){for(var b=new i([1],0),c=0;a>c;c++)b=b.multiply(new i([1,g.gexp(c)],0));return b},getLengthInBits:function(a,b){if(b>=1&&10>b)switch(a){case c.MODE_NUMBER:return 10;case c.MODE_ALPHA_NUM:return 9;case c.MODE_8BIT_BYTE:return 8;case c.MODE_KANJI:return 8;default:throw new Error("mode:"+a)}else if(27>b)switch(a){case c.MODE_NUMBER:return 12;case c.MODE_ALPHA_NUM:return 11;case c.MODE_8BIT_BYTE:return 16;case c.MODE_KANJI:return 10;default:throw new Error("mode:"+a)}else{if(!(41>b))throw new Error("type:"+b);switch(a){case c.MODE_NUMBER:return 14;case c.MODE_ALPHA_NUM:return 13;case c.MODE_8BIT_BYTE:return 16;case c.MODE_KANJI:return 12;default:throw new Error("mode:"+a)}}},getLostPoint:function(a){for(var b=a.getModuleCount(),c=0,d=0;b>d;d++)for(var e=0;b>e;e++){for(var f=0,g=a.isDark(d,e),h=-1;1>=h;h++)if(!(0>d+h||d+h>=b))for(var i=-1;1>=i;i++)0>e+i||e+i>=b||(0!=h||0!=i)&&g==a.isDark(d+h,e+i)&&f++;f>5&&(c+=3+f-5)}for(var d=0;b-1>d;d++)for(var e=0;b-1>e;e++){var j=0;a.isDark(d,e)&&j++,a.isDark(d+1,e)&&j++,a.isDark(d,e+1)&&j++,a.isDark(d+1,e+1)&&j++,(0==j||4==j)&&(c+=3)}for(var d=0;b>d;d++)for(var e=0;b-6>e;e++)a.isDark(d,e)&&!a.isDark(d,e+1)&&a.isDark(d,e+2)&&a.isDark(d,e+3)&&a.isDark(d,e+4)&&!a.isDark(d,e+5)&&a.isDark(d,e+6)&&(c+=40);for(var e=0;b>e;e++)for(var d=0;b-6>d;d++)a.isDark(d,e)&&!a.isDark(d+1,e)&&a.isDark(d+2,e)&&a.isDark(d+3,e)&&a.isDark(d+4,e)&&!a.isDark(d+5,e)&&a.isDark(d+6,e)&&(c+=40);for(var k=0,e=0;b>e;e++)for(var d=0;b>d;d++)a.isDark(d,e)&&k++;var l=Math.abs(100*k/b/b-50)/5;return c+=10*l}},g={glog:function(a){if(1>a)throw new Error("glog("+a+")");return g.LOG_TABLE[a]},gexp:function(a){for(;0>a;)a+=255;for(;a>=256;)a-=255;return g.EXP_TABLE[a]},EXP_TABLE:new Array(256),LOG_TABLE:new Array(256)},h=0;8>h;h++)g.EXP_TABLE[h]=1<<h;for(var h=8;256>h;h++)g.EXP_TABLE[h]=g.EXP_TABLE[h-4]^g.EXP_TABLE[h-5]^g.EXP_TABLE[h-6]^g.EXP_TABLE[h-8];for(var h=0;255>h;h++)g.LOG_TABLE[g.EXP_TABLE[h]]=h;i.prototype={get:function(a){return this.num[a]},getLength:function(){return this.num.length},multiply:function(a){for(var b=new Array(this.getLength()+a.getLength()-1),c=0;c<this.getLength();c++)for(var d=0;d<a.getLength();d++)b[c+d]^=g.gexp(g.glog(this.get(c))+g.glog(a.get(d)));return new i(b,0)},mod:function(a){if(this.getLength()-a.getLength()<0)return this;for(var b=g.glog(this.get(0))-g.glog(a.get(0)),c=new Array(this.getLength()),d=0;d<this.getLength();d++)c[d]=this.get(d);for(var d=0;d<a.getLength();d++)c[d]^=g.gexp(g.glog(a.get(d))+b);return new i(c,0).mod(a)}},j.RS_BLOCK_TABLE=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],j.getRSBlocks=function(a,b){var c=j.getRsBlockTable(a,b);if(void 0==c)throw new Error("bad rs block @ typeNumber:"+a+"/errorCorrectLevel:"+b);for(var d=c.length/3,e=[],f=0;d>f;f++)for(var g=c[3*f+0],h=c[3*f+1],i=c[3*f+2],k=0;g>k;k++)e.push(new j(h,i));return e},j.getRsBlockTable=function(a,b){switch(b){case d.L:return j.RS_BLOCK_TABLE[4*(a-1)+0];case d.M:return j.RS_BLOCK_TABLE[4*(a-1)+1];case d.Q:return j.RS_BLOCK_TABLE[4*(a-1)+2];case d.H:return j.RS_BLOCK_TABLE[4*(a-1)+3];default:return void 0}},k.prototype={get:function(a){var b=Math.floor(a/8);return 1==(1&this.buffer[b]>>>7-a%8)},put:function(a,b){for(var c=0;b>c;c++)this.putBit(1==(1&a>>>b-c-1))},getLengthInBits:function(){return this.length},putBit:function(a){var b=Math.floor(this.length/8);this.buffer.length<=b&&this.buffer.push(0),a&&(this.buffer[b]|=128>>>this.length%8),this.length++}};var l=[[17,14,11,7],[32,26,20,14],[53,42,32,24],[78,62,46,34],[106,84,60,44],[134,106,74,58],[154,122,86,64],[192,152,108,84],[230,180,130,98],[271,213,151,119],[321,251,177,137],[367,287,203,155],[425,331,241,177],[458,362,258,194],[520,412,292,220],[586,450,322,250],[644,504,364,280],[718,560,394,310],[792,624,442,338],[858,666,482,382],[929,711,509,403],[1003,779,565,439],[1091,857,611,461],[1171,911,661,511],[1273,997,715,535],[1367,1059,751,593],[1465,1125,805,625],[1528,1190,868,658],[1628,1264,908,698],[1732,1370,982,742],[1840,1452,1030,790],[1952,1538,1112,842],[2068,1628,1168,898],[2188,1722,1228,958],[2303,1809,1283,983],[2431,1911,1351,1051],[2563,1989,1423,1093],[2699,2099,1499,1139],[2809,2213,1579,1219],[2953,2331,1663,1273]],o=function(){var a=function(a,b){this._el=a,this._htOption=b};return a.prototype.draw=function(a){function g(a,b){var c=document.createElementNS("http://www.w3.org/2000/svg",a);for(var d in b)b.hasOwnProperty(d)&&c.setAttribute(d,b[d]);return c}var b=this._htOption,c=this._el,d=a.getModuleCount();Math.floor(b.width/d),Math.floor(b.height/d),this.clear();var h=g("svg",{viewBox:"0 0 "+String(d)+" "+String(d),width:"100%",height:"100%",fill:b.colorLight});h.setAttributeNS("http://www.w3.org/2000/xmlns/","xmlns:xlink","http://www.w3.org/1999/xlink"),c.appendChild(h),h.appendChild(g("rect",{fill:b.colorDark,width:"1",height:"1",id:"template"}));for(var i=0;d>i;i++)for(var j=0;d>j;j++)if(a.isDark(i,j)){var k=g("use",{x:String(i),y:String(j)});k.setAttributeNS("http://www.w3.org/1999/xlink","href","#template"),h.appendChild(k)}},a.prototype.clear=function(){for(;this._el.hasChildNodes();)this._el.removeChild(this._el.lastChild)},a}(),p="svg"===document.documentElement.tagName.toLowerCase(),q=p?o:m()?function(){function a(){this._elImage.src=this._elCanvas.toDataURL("image/png"),this._elImage.style.display="block",this._elCanvas.style.display="none"}function d(a,b){var c=this;if(c._fFail=b,c._fSuccess=a,null===c._bSupportDataURI){var d=document.createElement("img"),e=function(){c._bSupportDataURI=!1,c._fFail&&_fFail.call(c)},f=function(){c._bSupportDataURI=!0,c._fSuccess&&c._fSuccess.call(c)};return d.onabort=e,d.onerror=e,d.onload=f,d.src="data:image/gif;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg==",void 0}c._bSupportDataURI===!0&&c._fSuccess?c._fSuccess.call(c):c._bSupportDataURI===!1&&c._fFail&&c._fFail.call(c)}if(this._android&&this._android<=2.1){var b=1/window.devicePixelRatio,c=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(a,d,e,f,g,h,i,j){if("nodeName"in a&&/img/i.test(a.nodeName))for(var l=arguments.length-1;l>=1;l--)arguments[l]=arguments[l]*b;else"undefined"==typeof j&&(arguments[1]*=b,arguments[2]*=b,arguments[3]*=b,arguments[4]*=b);c.apply(this,arguments)}}var e=function(a,b){this._bIsPainted=!1,this._android=n(),this._htOption=b,this._elCanvas=document.createElement("canvas"),this._elCanvas.width=b.width,this._elCanvas.height=b.height,a.appendChild(this._elCanvas),this._el=a,this._oContext=this._elCanvas.getContext("2d"),this._bIsPainted=!1,this._elImage=document.createElement("img"),this._elImage.style.display="none",this._el.appendChild(this._elImage),this._bSupportDataURI=null};return e.prototype.draw=function(a){var b=this._elImage,c=this._oContext,d=this._htOption,e=a.getModuleCount(),f=d.width/e,g=d.height/e,h=Math.round(f),i=Math.round(g);b.style.display="none",this.clear();for(var j=0;e>j;j++)for(var k=0;e>k;k++){var l=a.isDark(j,k),m=k*f,n=j*g;c.strokeStyle=l?d.colorDark:d.colorLight,c.lineWidth=1,c.fillStyle=l?d.colorDark:d.colorLight,c.fillRect(m,n,f,g),c.strokeRect(Math.floor(m)+.5,Math.floor(n)+.5,h,i),c.strokeRect(Math.ceil(m)-.5,Math.ceil(n)-.5,h,i)}this._bIsPainted=!0},e.prototype.makeImage=function(){this._bIsPainted&&d.call(this,a)},e.prototype.isPainted=function(){return this._bIsPainted},e.prototype.clear=function(){this._oContext.clearRect(0,0,this._elCanvas.width,this._elCanvas.height),this._bIsPainted=!1},e.prototype.round=function(a){return a?Math.floor(1e3*a)/1e3:a},e}():function(){var a=function(a,b){this._el=a,this._htOption=b};return a.prototype.draw=function(a){for(var b=this._htOption,c=this._el,d=a.getModuleCount(),e=Math.floor(b.width/d),f=Math.floor(b.height/d),g=['<table style="border:0;border-collapse:collapse;">'],h=0;d>h;h++){g.push("<tr>");for(var i=0;d>i;i++)g.push('<td style="border:0;border-collapse:collapse;padding:0;margin:0;width:'+e+"px;height:"+f+"px;background-color:"+(a.isDark(h,i)?b.colorDark:b.colorLight)+';"></td>');g.push("</tr>")}g.push("</table>"),c.innerHTML=g.join("");var j=c.childNodes[0],k=(b.width-j.offsetWidth)/2,l=(b.height-j.offsetHeight)/2;k>0&&l>0&&(j.style.margin=l+"px "+k+"px")},a.prototype.clear=function(){this._el.innerHTML=""},a}();QRCode=function(a,b){if(this._htOption={width:256,height:256,typeNumber:4,colorDark:"#000000",colorLight:"#ffffff",correctLevel:d.H},"string"==typeof b&&(b={text:b}),b)for(var c in b)this._htOption[c]=b[c];"string"==typeof a&&(a=document.getElementById(a)),this._android=n(),this._el=a,this._oQRCode=null,this._oDrawing=new q(this._el,this._htOption),this._htOption.text&&this.makeCode(this._htOption.text)},QRCode.prototype.makeCode=function(a){this._oQRCode=new b(r(a,this._htOption.correctLevel),this._htOption.correctLevel),this._oQRCode.addData(a),this._oQRCode.make(),this._el.title=a,this._oDrawing.draw(this._oQRCode),this.makeImage()},QRCode.prototype.makeImage=function(){"function"==typeof this._oDrawing.makeImage&&(!this._android||this._android>=3)&&this._oDrawing.makeImage()},QRCode.prototype.clear=function(){this._oDrawing.clear()},QRCode.CorrectLevel=d}();</script>
+<script></script>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
 	if(typeof exports === 'object' && typeof module === 'object')
 		module.exports = factory();
@@ -10438,665 +10364,188 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 <script>
 (function(){
 'use strict';
-
-const $  = (s,r)=> (r||document).querySelector(s);
-const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+const $ = (s,r)=>(r||document).querySelector(s);
+const $$ = (s,r)=>Array.from((r||document).querySelectorAll(s));
 const HK = t => new Date(t).toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'});
-let toastTimer=null;
-function toast(msg){
-  const el=$('#toast'); el.textContent=msg; el.classList.add('on');
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('on'),2600);
-}
-const uid = ()=> Math.random().toString(36).slice(2,10);
-function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT=null;
+function toast(msg){ const el=$('#toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2400); }
 
-/* ---------- 場地枱號（依 2026-12-04 平面圖） ---------- */
+/* ---- 場地（依 2026-12-04 平面圖） ---- */
 const HALLS=[
   {id:'main', name:'皇宴升降大禮堂', short:'主廳',
    vip:[{key:'VIP1',label:'VIP Table 1'},{key:'VIP2',label:'VIP Table 2'}],
    tables:[1,2,3,5,6,7,8,9,10,11,12,13,15,16,17,18,19,20,21,22,23,25,26,27,28]},
-  {id:'star', name:'星際禮堂', short:'星際',
-   vip:[],
+  {id:'star', name:'星際禮堂', short:'星際', vip:[],
    tables:[29,30,31,32,33,35,36,37,38,39,40,41,42,43,45,46,47,48,49,50,51,52,53]}
 ];
 const T={};
 HALLS.forEach(h=>{
-  h.vip.forEach((v,i)=>{ T[v.key]={hallId:h.id,hall:h.name,short:h.short,label:v.label,key:v.key,vip:true,sort:-10+i}; });
-  h.tables.forEach(n=>{ T[String(n)]={hallId:h.id,hall:h.name,short:h.short,label:'枱 '+n,key:String(n),vip:false,sort:n}; });
+  h.vip.forEach((v,i)=>{ T[v.key]={hallId:h.id,short:h.short,label:v.label,key:v.key,vip:true,sort:-10+i}; });
+  h.tables.forEach(n=>{ T[String(n)]={hallId:h.id,short:h.short,label:'枱 '+n,key:String(n),vip:false,sort:n}; });
 });
-const tableOf = g => T[g.table] || {hallId:g.hallId,hall:'',short:'',label:'枱 '+g.table,key:String(g.table),sort:999};
+const tableOf = g => T[g.table] || {hallId:'main',short:'',label:'枱 '+g.table,key:String(g.table),sort:999};
 
-/* ---------- 示範名單（虛構） ---------- */
+/* ---- 示範名單（真名單到咗換呢段） ---- */
 const SEED=[
-  ['陳大文','會員','大文飲食集團','1',3,'9123 4567','Power'],
-  ['李美玲','會員','美玲海鮮酒家','1',5,'6234 8890','Apex'],
-  ['黃志強','嘉賓','強記燒味','1',6,'','Power'],
-  ['張淑儀','會員','淑儀點心','12',2,'9876 1122','Apex'],
-  ['劉俊傑','會員','俊傑茶餐廳','12',4,'6123 7788','Apex'],
-  ['何嘉欣','嘉賓','','VIP1',1,'','Power'],
-  ['梁偉業','會員','偉業食品供應','VIP1',2,'9012 3344','Power'],
-  ['吳婉婷','會員','婉婷烘焙','25',8,'6677 8899','Power'],
-  ['許志明','會員','志明海味','8',4,'6111 2233','Power'],
-  ['周子朗','嘉賓','','29',1,'','Apex'],
-  ['鄭秀雯','會員','秀雯火鍋','29',2,'9345 6677','Apex'],
-  ['馮詠恩','嘉賓','','36',9,'','Power'],
-  ['林浩然','會員','浩然物流','41',7,'6789 0011','Power'],
-  ['馬詠詩','嘉賓','','53',12,'','Apex']
+  ['Power','18','7'],['Apex','18','3'],['Power','1','5'],['Apex','1','6'],
+  ['Power','12','2'],['Apex','12','4'],['Power','VIP1','1'],['Apex','VIP1','2'],
+  ['Power','25','8'],['Apex','29','1'],['Power','29','2'],['Apex','41','7'],
+  ['Power','53','12'],['Apex','8','4']
 ];
-const SAMPLES=[
-  {name:'', chapter:'Power', company:'', table:'18', seat:'7', token:'8A2C4E6F9B1D'},
-  {name:'', chapter:'Apex', company:'', table:'VIP2', seat:'12', token:'3C7E9A1B5D2F'},
-  {name:'', chapter:'香港島卓越領袖分會', company:'', table:'41', seat:'1', token:'5D9F1B3C7E2A'}
-];
-function makeToken(){
-  const b = crypto.getRandomValues(new Uint8Array(6));
-  return Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+function newToken(){
+  const b=crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
 }
-const TICKET_BASE = 'https://checkin.bnfc.hk/t/';
-const ticketUrl = tok => TICKET_BASE + tok;
-const CH_COLORS = { POWER: '#1F5B8C', APEX: '#7A3E9D' };
-const CH_ROTATE = ['#1F5B8C', '#7A3E9D', '#2E6B4F', '#A2562A'];
-function chapterColor(g){
-  const k = String(g.chapter || '').trim().toUpperCase();
-  if (CH_COLORS[k]) return CH_COLORS[k];
-  let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return CH_ROTATE[h % CH_ROTATE.length];
+function seed(){
+  const guests=SEED.map((g,i)=>({id:'g'+i, chapter:g[0], table:g[1], seat:g[2], token:newToken(), status:'out', at:null}));
+  const g2=guests[1]; g2.status='in'; g2.at=new Date(Date.now()-42*60000).toISOString();
+  return {guests, logs:[{id:'l1', guestId:g2.id, table:g2.table, seat:g2.seat, chapter:g2.chapter, at:g2.at}], staff:false};
 }
-function seedState(){
-  const guests=SEED.map((g,i)=>({
-    id:'g'+(i+1), name:g[0], type:g[1], company:g[2], table:g[3], seat:g[4],
-    phone:g[5], chapter:g[6], token:makeToken(i+1), status:'out', at:null, by:null, walkin:false
-  }));
-  const g2=guests[1]; g2.status='in'; g2.at=new Date(Date.now()-42*60000).toISOString(); g2.by='阿明';
-  return {guests, logs:[{id:uid(),guestId:g2.id,name:g2.name,table:g2.table,seat:g2.seat,at:g2.at,by:'阿明',synced:true,action:'in'}],
-          offline:false, pending:[], staff:null};
-}
-const KEY='bnfc_checkin_demo_v4';
+const KEY='bnfc_checkin_v7';
 let S;
-function load(){ try{ S=JSON.parse(localStorage.getItem(KEY)) }catch(e){ S=null } if(!S||!S.guests) S=seedState(); }
-function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
-function arrived(){ return S.guests.filter(g=>g.status==='in').length; }
-function tLabel(g){ return tableOf(g).label; }
-function hallShort(g){ return tableOf(g).short; }
+try{ S=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+if(!S||!S.guests) S=seed();
+const save=()=>localStorage.setItem(KEY, JSON.stringify(S));
+const arrived=()=>S.guests.filter(g=>g.status==='in').length;
 
-/* ---------- 報到核心 ---------- */
-function checkIn(g, byStaff){
-  if(g.status==='in') return {dup:true, guest:g};
-  const at=new Date().toISOString();
-  g.status='in'; g.at=at; g.by=byStaff;
-  const log={id:uid(), guestId:g.id, name:g.name, table:g.table, seat:g.seat, at, by:byStaff, synced:!S.offline, action:'in', walkin:g.walkin};
-  S.logs.unshift(log);
-  if(S.offline) S.pending.push(log.id);
-  save();
-  return {dup:false, guest:g, log};
+/* ---- 畫面 ---- */
+function show(id){
+  ['viewHome','viewPin','viewAdmin'].forEach(v=>$('#'+v).classList.toggle('hidden', v!==id));
+  window.scrollTo(0,0);
 }
-function undo(g){
-  if(g.status!=='in') return;
-  g.status='out'; g.at=null; g.by=null;
-  const log={id:uid(), guestId:g.id, name:g.name, table:g.table, seat:g.seat, at:new Date().toISOString(), by:S.staff, synced:!S.offline, action:'undo'};
-  S.logs.unshift(log);
-  if(S.offline) S.pending.push(log.id);
-  save();
+function renderMini(){
+  $('#mArrived').textContent=arrived();
+  $('#mPending').textContent=S.guests.length-arrived();
+  $('#mTotal').textContent=S.guests.length;
 }
-function sync(){
-  const n=S.pending.length; if(!n) return;
-  S.pending.forEach(id=>{ const l=S.logs.find(x=>x.id===id); if(l) l.synced=true; });
-  S.pending=[]; S.offline=false; save();
-  renderAll(); toast('已補傳 '+n+' 筆報到紀錄');
-}
-
-/* ---------- 電子票 ---------- */
-function qrInto(el, text, size){
-  el.innerHTML='';
-  new QRCode(el,{text,width:size,height:size,correctLevel:QRCode.CorrectLevel.M,colorDark:'#101a44',colorLight:'#ffffff'});
-}
-function renderTickets(){
-  renderSamples();
-  const grid=$('#tk-grid'); grid.innerHTML='';
-  $('#tk-count').textContent=S.guests.length;
-  $('#tk-sample').textContent=S.guests[0]?S.guests[0].token:'';
-  S.guests.forEach(g=>{
-    const d=document.createElement('div'); d.className='ticket';
-    d.innerHTML='<div class="tk-ev">BNFC 12 周年晚宴</div><div class="qr"></div><div class="nm"></div><div class="tb"></div><div class="tb2 small muted"></div><div class="tb3 small muted"></div>';
-    d.querySelector('.nm').textContent=g.name;
-    d.querySelector('.tb').textContent=tLabel(g)+' · 座 '+g.seat;
-    d.querySelector('.tb2').textContent=hallShort(g)+' · '+g.type;
-    d.querySelector('.tb3').textContent=g.chapter||'';
-    grid.appendChild(d);
-    qrInto(d.querySelector('.qr'), ticketUrl(g.token), 132);
-    d.onclick=()=>openTicket(g);
+function renderAdmin(){
+  const total=S.guests.length, inn=arrived(), out=total-inn;
+  $('#kTotal').textContent=total; $('#kIn').textContent=inn; $('#kOut').textContent=out;
+  $('#kPct').textContent=(total?Math.round(inn/total*100):0)+'%';
+  const wrap=$('#hallStats'); wrap.innerHTML='';
+  HALLS.forEach(h=>{
+    const gs=S.guests.filter(g=>tableOf(g).hallId===h.id);
+    if(!gs.length) return;
+    const byT={}; gs.forEach(g=>{ byT[g.table]=byT[g.table]||{t:0,i:0}; byT[g.table].t++; if(g.status==='in')byT[g.table].i++; });
+    const keys=Object.keys(byT).sort((a,b)=>(T[a]?T[a].sort:0)-(T[b]?T[b].sort:0));
+    const div=document.createElement('div'); div.className='hall';
+    div.innerHTML=`<h3>${esc(h.name)} <span class="small muted">${gs.filter(g=>g.status==='in').length}/${gs.length}</span></h3>`+
+      keys.map(k=>{const v=byT[k];const p=Math.round(v.i/v.t*100);
+        return `<div class="bar"><div>${esc(T[k]?T[k].label:'枱 '+k)}</div><div class="track"><div class="fill" style="width:${p}%"></div></div><div class="muted">${v.i}/${v.t}</div></div>`}).join('');
+    wrap.appendChild(div);
   });
+  const rec=S.logs.slice(0,8);
+  $('#recent').innerHTML = rec.length? rec.map(l=>`<div class="row"><div><b>${esc(T[l.table]?T[l.table].label:'枱 '+l.table)}</b> <span class="muted">座 ${esc(l.seat)} · ${esc(l.chapter)}</span></div><div class="muted">${HK(l.at)}</div></div>`).join('') : '<div class="small muted">仲未有人簽到</div>';
 }
-function ticketMarkup(g, cls){
-  const vip = !!(T[g.table] && T[g.table].vip);
-  const chap = String(g.chapter || '').toUpperCase();
-  return `<div class="tkt ${cls||''}">
-    <div class="tkt-head">
-      <div class="org">BNFC 香港飲食聯盟</div>
-      <div class="ev">閃爍輝煌 12 周年慶祝晚宴</div>
-      <div class="sub">2026 年 12 月 4 日（五）· 彩福皇宴（京瑞廣場 1 期 3/F）</div>
-    </div>
-    <div class="tkt-body">
-      ${g.name?`<div class="tkt-name">${esc(g.name)}</div>`:''}
-      <div class="tkt-badge" style="background:${chapterColor(g)}">分會　${esc(chap)}</div>
-      <div class="tkt-boxes">
-        <div class="box"><span>TABLE 枱號</span><b class="${vip?'vipsm':''}">${esc(tLabel(g).replace('枱 ',''))}</b></div>
-        <div class="box"><span>SEAT 座位</span><b>${esc(g.seat)}</b></div>
-      </div>
-      <div class="qr"></div>
-      <div class="tkt-cod">入場碼　${esc(g.token)}</div>
-      <div class="tkt-foot">入場時請出示此 QR 碼，工作人員會掃描確認</div>
-    </div>
-  </div>`;
-}
-function tokenFromScan(raw){
-  const s = String(raw || '').trim();
-  const m = s.match(/\/t\/([A-Za-z0-9_-]+)/i);
-  return (m ? m[1] : s).toUpperCase();
-}
-function mountTickets(root){
-  $$('.tkt', root||document).forEach(el=>{
-    const tok = $('.tkt-cod', el).textContent.replace(/^入場碼\s*/, '').trim();
-    const size = el.classList.contains('big') ? 280 : (el.classList.contains('sm') ? 150 : 200);
-    if (tok) qrInto($('.qr', el), ticketUrl(tok), size);
-  });
-}
-function renderSamples(){
-  const wrap=$('#samples'); if(!wrap) return;
-  wrap.innerHTML=SAMPLES.map(s=>ticketMarkup(s,'sm')).join('');
-  mountTickets(wrap);
-  $$('.tkt', wrap).forEach((el,i)=>{ el.style.cursor='pointer'; el.onclick=()=>openTicket(SAMPLES[i]); });
-}
-function openTicket(g){
-  const box=$('#modal-box');
-  box.innerHTML = ticketMarkup(g,'big') + '<button class="btn ghost sm" style="width:100%;max-width:360px;margin:12px auto 0;display:block" id="m-close">關閉</button>';
-  mountTickets(box);
-  $('#m-close').onclick=()=>$('#modal').classList.remove('on');
-  $('#modal').classList.add('on');
-}
-$('#modal').onclick=e=>{ if(e.target.id==='modal') $('#modal').classList.remove('on'); };
 
-/* ---------- 報到畫面 ---------- */
+/* ---- PIN ---- */
 let pin='';
-function renderCheckin(){
-  const body=$('#ci-body');
-  $('#ci-title').textContent='BNFC 報到 · '+(S.staff?S.staff+'（工作人員）':'未登入');
-  if(!S.staff){ renderPin(body); return; }
-  const hallOpts=HALLS.map(h=>`<option value="${h.id}">${h.name}</option>`).join('');
-  body.innerHTML = `
-    <div class="offline-banner ${S.offline?'on':''}" id="ci-banner">離線模式：掃描照常，<b>${S.pending.length}</b> 筆待上傳，恢復網絡會自動補傳。</div>
-    <div class="row" style="justify-content:space-between;margin-bottom:10px">
-      <div class="small muted">已到 <b id="ci-arrived" style="color:#12805c">${arrived()}</b> / <span id="ci-total">${S.guests.length}</span></div>
-      <label class="switch" style="margin:0"><input type="checkbox" id="off" ${S.offline?'checked':''}> 模擬斷網</label>
-    </div>
-
-    <div id="res"></div>
-
-    <div class="scanbox" id="scanbox">
-      <video id="cam" playsinline muted></video>
-      <div class="scanline" id="scanline" style="display:none"></div>
-      <div class="cap" id="cap">按「開相機」掃嘉賓手上嘅 QR</div>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button class="btn" id="btn-cam" style="flex:1">開相機掃碼</button>
-      <button class="btn ghost sm" id="btn-sim">模擬掃描</button>
-    </div>
-
-    <div id="sim" style="display:none;margin-top:10px" class="card tight">
-      <div class="small muted" style="margin-bottom:8px">示範用（相等於相機掃到）：</div>
-      <div class="row">
-        <button class="btn ghost sm" data-sim="new">掃 未報到嘅 陳大文</button>
-        <button class="btn bad sm" data-sim="dup">掃 已報到嘅 李美玲</button>
-        <button class="btn ghost sm" data-sim="miss">掃 一張唔存在嘅票</button>
-      </div>
-    </div>
-
-    <div style="margin-top:16px">
-      <label>冇帶 QR？搜尋姓名／公司／電話／枱號</label>
-      <input id="q" placeholder="例如：陳大文 / 大文 / 9123 / 29">
-      <div id="qlist"></div>
-    </div>
-
-    <div style="margin-top:14px">
-      <button class="btn ghost sm" id="btn-walk" style="width:100%">＋ 即場新增（walk-in）</button>
-      <div id="walk" style="display:none;margin-top:10px" class="card tight">
-        <label>姓名</label><input id="w-name" placeholder="新賓客姓名">
-        <div class="row">
-          <div style="flex:1"><label>廳</label><select id="w-hall">${hallOpts}</select></div>
-          <div style="flex:1"><label>枱號</label><select id="w-table"></select></div>
-          <div style="width:96px"><label>座位</label><input id="w-seat" inputmode="numeric" placeholder="自動"></div>
-        </div>
-        <div id="w-cap" class="small muted" style="margin-top:6px"></div>
-        <label>類型</label>
-        <select id="w-type"><option>嘉賓</option><option>會員</option></select>
-        <label>電話（可留空）</label><input id="w-phone" inputmode="tel" placeholder="9xxx xxxx">
-        <div class="row" style="margin-top:10px">
-          <button class="btn" id="w-ok" style="flex:1">建立並報到</button>
-          <button class="btn ghost sm" id="w-cancel">取消</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="row" style="margin-top:18px;justify-content:space-between">
-      <span class="small muted">待上傳：<b id="ci-pending">${S.pending.length}</b></span>
-      <button class="btn ghost sm" id="btn-logout">登出</button>
-    </div>`;
-  wireCheckin();
-}
-
-function renderPin(body){
-  pin='';
-  body.innerHTML=`
-    <div style="text-align:center;padding:10px 0 2px">
-      <div style="font-size:13px;color:#68708a">工作人員專用</div>
-      <div style="font-weight:800;font-size:19px;margin:2px 0 2px">輸入 4 位 PIN</div>
-      <div class="pin-dots" id="dots">${'<i></i>'.repeat(4)}</div>
-      <div id="pinerr" style="color:#c62828;font-size:12.5px;height:18px"></div>
-    </div>
-    <div class="pin" id="pad">
-      ${['1','2','3','4','5','6','7','8','9','清除','0','⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}
-    </div>
-    <div class="small muted" style="text-align:center">示範 PIN：1234</div>`;
-  const dots=()=> $$('#dots i').forEach((d,i)=>d.classList.toggle('on',i<pin.length));
-  $('#pad').onclick=e=>{
-    const b=e.target.closest('button'); if(!b) return;
-    const k=b.dataset.k;
-    if(k==='清除') pin='';
-    else if(k==='⌫') pin=pin.slice(0,-1);
-    else if(pin.length<4) pin+=k;
-    dots();
-    if(pin.length===4){
-      if(pin==='1234'){
-        S.staff='阿明'; save(); renderCheckin(); toast('已登入 · 名單已下載到本機');
-      } else {
-        $('#pinerr').textContent='PIN 不正確（示範錯誤鎖定：5 次鎖 10 分鐘）';
-        $('#pad').classList.add('shake'); setTimeout(()=>$('#pad').classList.remove('shake'),450);
-        pin=''; dots();
-      }
-    }
-  };
-}
-
-let stream=null, raf=null;
-function fillTables(){
-  const hallId=$('#w-hall').value;
-  const h=HALLS.find(x=>x.id===hallId);
-  const opts=[];
-  h.vip.forEach(v=>opts.push(`<option value="${v.key}">${v.label}</option>`));
-  h.tables.forEach(n=>opts.push(`<option value="${n}">枱 ${n}</option>`));
-  $('#w-table').innerHTML=opts.join('');
-  updateTableInfo();
-}
-function seatsUsed(key){ return S.guests.filter(g=>g.table===key && Number(g.seat)>=1 && Number(g.seat)<=12).length; }
-function nextSeat(key){
-  const used=new Set(S.guests.filter(g=>g.table===key).map(g=>Number(g.seat)));
-  for(let i=1;i<=12;i++) if(!used.has(i)) return i;
-  return null;
-}
-function updateTableInfo(){
-  const el=$('#w-cap'); if(!el) return;
-  const key=$('#w-table').value; if(!key){ el.textContent=''; return; }
-  const n=seatsUsed(key), nx=nextSeat(key);
-  el.innerHTML = nx
-    ? `此枱已用 <b>${n}/12</b>；座位留空會自動編 <b>${nx}</b> 號`
-    : `<span style="color:#c62828">此枱已滿 12 人，唔可以再加；超過 12 人會當錯誤，唔會靜靜堆到 13。</span>`;
-}
-function wireCheckin(){
-  $('#off').onchange=e=>{ S.offline=e.target.checked; save(); if(!S.offline&&S.pending.length) sync(); else renderCheckin(); };
-  $('#btn-sim').onclick=()=>{ const el=$('#sim'); el.style.display = el.style.display==='none'?'block':'none'; };
-  $$('[data-sim]').forEach(b=>b.onclick=()=>{
-    const k=b.dataset.sim;
-    if(k==='new') handleToken(ticketUrl(S.guests[0].token));
-    if(k==='dup') handleToken(ticketUrl(S.guests[1].token));
-    if(k==='miss') handleToken('BNFC-XXXX-XXXX-XXXX');
-  });
-  $('#btn-cam').onclick=startCam;
-  $('#btn-logout').onclick=()=>{ S.staff=null; save(); renderCheckin(); };
-  $('#btn-walk').onclick=()=>{ $('#walk').style.display='block'; $('#w-name').focus(); fillTables(); };
-  $('#w-cancel').onclick=()=>{ $('#walk').style.display='none'; };
-  $('#w-ok').onclick=addWalkin;
-  $('#w-hall').onchange=fillTables;
-  const wt=$('#w-table'); if(wt) wt.onchange=updateTableInfo;
-  const q=$('#q'); q.oninput=()=>renderQuery(q.value.trim());
-  renderQuery('');
-}
-
-function startCam(){
-  const v=$('#cam');
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    return toast('呢個環境開唔到相機，用「模擬掃描」試流程');
+function renderDots(){ $$('#pinDots i').forEach((d,i)=>d.classList.toggle('on', i<pin.length)); }
+$('#pinPad').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const k=b.dataset.k;
+  if(k==='clear') pin='';
+  else if(k==='del') pin=pin.slice(0,-1);
+  else if(pin.length<4) pin+=k;
+  renderDots();
+  if(pin.length===4){
+    if(pin==='1234'){ S.staff=true; save(); pin=''; renderDots(); $('#pinErr').textContent=''; renderAdmin(); show('viewAdmin'); }
+    else { $('#pinErr').textContent='PIN 不正確'; pin=''; renderDots(); }
   }
-  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}}).then(s=>{
-    stream=s; v.srcObject=s; v.play();
-    $('#cap').textContent='對準 QR code…'; $('#scanline').style.display='block';
-    $('#btn-cam').textContent='停止掃描'; $('#btn-cam').onclick=stopCam;
+});
+
+/* ---- 相機 ---- */
+let stream=null, raf=null;
+async function openCam(){
+  const stage=$('#stage');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $('#camHint').textContent='此瀏覽器不支援相機，請用 https 網址或改用「手動輸入入場碼」。';
+    return;
+  }
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:'environment'}, width:{ideal:1280} }, audio:false });
+    const v=$('#cam'); v.srcObject=stream; await v.play();
+    stage.classList.add('on');
+    $('#camHint').textContent='';
     const cv=document.createElement('canvas'); const ctx=cv.getContext('2d',{willReadFrequently:true});
     const tick=()=>{
-      if(!stream) return;
+      if(!stream){ return; }
       if(v.readyState===v.HAVE_ENOUGH_DATA){
-        cv.width=v.videoWidth; cv.height=v.videoHeight; ctx.drawImage(v,0,0,cv.width,cv.height);
+        cv.width=v.videoWidth; cv.height=v.videoHeight;
+        ctx.drawImage(v,0,0,cv.width,cv.height);
         const img=ctx.getImageData(0,0,cv.width,cv.height);
-        const code=window.jsQR? jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'}):null;
-        if(code&&code.data){ const d=code.data; stopCam(); handleToken(d); return; }
+        const code=window.jsQR? jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'}) : null;
+        if(code && code.data){ closeCam(); handleScan(code.data); return; }
       }
       raf=requestAnimationFrame(tick);
     };
     raf=requestAnimationFrame(tick);
-  }).catch(()=>{
-    toast('開唔到相機（要 https 網址＋允許相機權限）。用「模擬掃描」試流程。');
-  });
+  }catch(err){
+    $('#camHint').textContent='開不到相機：請喺瀏覽器允許相機權限（要 https 網址）。';
+    toast('開不到相機');
+  }
 }
-function stopCam(){
-  if(raf) cancelAnimationFrame(raf); raf=null;
+function closeCam(){
+  if(raf){ cancelAnimationFrame(raf); raf=null; }
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
   const v=$('#cam'); if(v) v.srcObject=null;
-  const c=$('#cap'); if(c) c.textContent='按「開相機」掃嘉賓手上嘅 QR';
-  const sl=$('#scanline'); if(sl) sl.style.display='none';
-  const b=$('#btn-cam'); if(b){ b.textContent='開相機掃碼'; b.onclick=startCam; }
+  $('#stage').classList.remove('on');
 }
 
-function handleToken(raw){
-  const tok = tokenFromScan(raw);
+/* ---- 掃描結果 ---- */
+function tokenFrom(raw){
+  const s=String(raw||'').trim();
+  const m=s.match(/\/t\/([A-Za-z0-9_-]+)/i);
+  return (m?m[1]:s).toUpperCase();
+}
+function handleScan(raw){
+  const tok=tokenFrom(raw);
   const g=S.guests.find(x=>x.token===tok);
-  const res=$('#res'); if(!res) return;
-  if(!g){
-    res.innerHTML=`<div class="result miss"><div style="font-weight:800;font-size:15px">查無此票</div>
-      <div class="small">QR 內容：<code>${esc(raw)}</code>。可能係舊票或唔屬今晚。請用下面「搜尋姓名」或「即場新增」。</div></div>`;
-    return;
-  }
-  const r=checkIn(g, S.staff);
-  res.innerHTML = r.dup? dupCard(g) : okCard(g, r.log);
-  if(!r.dup && S.offline) toast('離線暫存（'+S.pending.length+' 筆待上傳）');
-  bindResult(g);
-  renderTopStatsOnly();
+  if(!g){ showResult('miss', null, raw); return; }
+  if(g.status==='in'){ showResult('dup', g); return; }
+  const at=new Date().toISOString();
+  g.status='in'; g.at=at;
+  S.logs.unshift({id:newToken(), guestId:g.id, table:g.table, seat:g.seat, chapter:g.chapter, at});
+  save(); renderMini();
+  showResult('ok', g);
+  if(navigator.vibrate) navigator.vibrate(40);
 }
-function okCard(g,log){
-  return `<div class="result ok">
-    <div class="row" style="justify-content:space-between;margin-bottom:2px">
-      <span class="tag ${g.type==='會員'?'member':'guest'}">${g.type}</span>
-      <span class="small muted">${log&&log.synced?'已同步':'待上傳'}</span>
-    </div>
-    <div class="big">${esc(g.name)}</div>
-    <div><span class="halltag ${tableOf(g).vip?'vip':''}">${esc(tableOf(g).short)}</span> <b style="font-size:19px">${esc(tLabel(g))}</b> · 座位 ${esc(g.seat)}</div>
-    <div class="small" style="margin-top:2px">${esc(g.chapter||'')}${g.company?' · '+esc(g.company):''}</div>
-    <div class="small" style="margin-top:4px">報到時間 <b>${HK(g.at)}</b>${g.walkin?' · 現場新增':''}${g.autoSeat?' · 系統自動編座':''}</div>
-    <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-undo="1">撤銷（按錯）</button></div>
-  </div>`;
-}
-function dupCard(g){
-  return `<div class="result dup">
-    <div class="row" style="justify-content:space-between;margin-bottom:2px">
-      <span class="tag ${g.type==='會員'?'member':'guest'}">${g.type}</span>
-      <span class="small" style="color:#a52020">重複掃描</span>
-    </div>
-    <div class="dupmsg">已於 ${HK(g.at)} 報到</div>
-    <div class="big" style="font-size:21px">${esc(g.name)}</div>
-    <div>${esc(tableOf(g).short)} · <b>${esc(tLabel(g))}</b> · 座位 ${esc(g.seat)}${g.by?' · 由 '+esc(g.by)+' 處理':''}</div>
-    <div class="small" style="margin-top:2px">${esc(g.chapter||'')}${g.company?' · '+esc(g.company):''}</div>
-  </div>`;
-}
-function bindResult(g){
-  const res=$('#res'); if(!res) return;
-  const u=res.querySelector('[data-undo]');
-  if(u) u.onclick=()=>{ undo(g); res.innerHTML=`<div class="result miss"><div style="font-weight:800">已撤銷 ${esc(g.name)} 嘅報到</div><div class="small">可以再掃一次。</div></div>`; renderTopStatsOnly(); };
-}
-
-function renderQuery(q){
-  const list=$('#qlist'); if(!list) return;
-  let items=S.guests;
-  if(q){
-    const k=q.toLowerCase().replace(/\s/g,'');
-    items=items.filter(g=> (g.name+' '+g.company+' '+g.phone+' '+g.token+' '+tLabel(g)).toLowerCase().replace(/\s/g,'').includes(k));
-  } else items=items.slice(0,5);
-  if(!items.length){ list.innerHTML='<div class="small muted" style="padding:8px 0">搵唔到，可以直接「即場新增」。</div>'; return; }
-  list.innerHTML=items.map(g=>`<div class="guestrow">
-      <div><b>${esc(g.name)}</b> <span class="small muted">${esc(tLabel(g))} · 座 ${esc(g.seat)} · ${esc(g.type)}</span></div>
-      <div class="row" style="gap:6px">
-        <span class="small" style="color:${g.status==='in'?'#12805c':'#8b92a8'}">${g.status==='in'?'已到 '+HK(g.at):'未到'}</span>
-        <button class="btn sm ${g.status==='in'?'ghost':''}" data-q="${g.id}" ${g.status==='in'?'disabled':''}>報到</button>
-      </div></div>`).join('');
-  $$('[data-q]',list).forEach(b=>b.onclick=()=>{
-    const g=S.guests.find(x=>x.id===b.dataset.q);
-    const r=checkIn(g,S.staff);
-    const res=$('#res'); res.innerHTML = r.dup?dupCard(g):okCard(g,r.log);
-    bindResult(g); renderTopStatsOnly(); renderQuery($('#q').value.trim());
-  });
-}
-function addWalkin(){
-  const name=$('#w-name').value.trim();
-  const table=$('#w-table').value;
-  if(!name){ $('#w-name').focus(); return toast('請輸入姓名'); }
-  if(!table){ return toast('請揀枱號'); }
-  if(seatsUsed(table)>=12){ return toast('枱已滿 12 人，請揀其他枱'); }
-  let seat=$('#w-seat').value.trim();
-  let autoSeat=false;
-  if(!seat){
-    const nx=nextSeat(table);
-    if(!nx){ return toast('枱已滿 12 人，請揀其他枱'); }
-    seat=String(nx); autoSeat=true;
+function showResult(kind, g, raw){
+  const body=$('#sheetBody');
+  if(kind==='miss'){
+    body.innerHTML=`<div class="res-miss"><div class="title">查無此票</div>
+      <div class="small" style="margin-top:6px">QR 內容：<code>${esc(raw)}</code><br>可能係舊票或唔屬今晚，請用手動搜尋。</div></div>`;
   } else {
-    const sn=Number(seat);
-    if(!(sn>=1 && sn<=12)){ return toast('座位號要 1–12'); }
-    if(S.guests.some(g=>g.table===table && Number(g.seat)===sn)){ return toast('座位 '+sn+' 已經有人，請揀另一個'); }
-  }
-  const g={id:'w'+uid(), name, type:$('#w-type').value, company:'',
-    table, seat, autoSeat,
-    phone:$('#w-phone').value.trim(), token:'BNFC-WALK-'+uid().toUpperCase().slice(0,8),
-    status:'out', at:null, by:null, walkin:true};
-  S.guests.push(g);
-  const r=checkIn(g,S.staff);
-  save();
-  $('#w-name').value=''; $('#w-seat').value=''; $('#w-phone').value='';
-  $('#walk').style.display='none';
-  const res=$('#res'); res.innerHTML=okCard(g,r.log);
-  bindResult(g); renderTopStatsOnly();
-  toast('已新增並報到：'+name+(autoSeat?'（自動編座 '+g.seat+'）':''));
-}
-function renderTopStatsOnly(){
-  const a=$('#ci-arrived'); if(a) a.textContent=arrived();
-  const t=$('#ci-total'); if(t) t.textContent=S.guests.length;
-  const p=$('#ci-pending'); if(p) p.textContent=S.pending.length;
-  const b=$('#ci-banner');
-  if(b){ b.classList.toggle('on',S.offline); b.innerHTML='離線模式：掃描照常，<b>'+S.pending.length+'</b> 筆待上傳，恢復網絡會自動補傳。'; }
-  renderStats();
-}
-
-/* ---------- 統計 ---------- */
-function renderStats(){
-  const total=S.guests.length, inN=arrived(), out=total-inN;
-  const byHall=HALLS.map(h=>{
-    const gs=S.guests.filter(g=>tableOf(g).hallId===h.id);
-    const tables={};
-    gs.forEach(g=>{ const k=g.table; tables[k]=tables[k]||{t:0,i:0}; tables[k].t++; if(g.status==='in')tables[k].i++; });
-    const keys=Object.keys(tables).sort((a,b)=>(T[a]?T[a].sort:0)-(T[b]?T[b].sort:0));
-    return {h, gs, tables, keys};
-  });
-  const recent=S.logs.filter(l=>l.action==='in').slice(0,8);
-  const byStaff={}; S.logs.filter(l=>l.action==='in').forEach(l=>byStaff[l.by]=(byStaff[l.by]||0)+1);
-  $('#st-body').innerHTML=`
-    <div class="kpi">
-      <div><b>${inN}</b><span>已報到</span></div>
-      <div><b>${out}</b><span>未到</span></div>
-      <div><b>${total?Math.round(inN/total*100):0}%</b><span>出席率</span></div>
-      <div><b>${S.pending.length}</b><span>待補傳</span></div>
-    </div>
-    ${byHall.map(x=>`
-      <div class="hallcard">
-        <div class="hallhead">
-          <h3>${esc(x.h.name)}</h3>
-          <div class="hallstat">${x.gs.filter(g=>g.status==='in').length} / ${x.gs.length} 位已到 · ${x.h.vip.length?('VIP '+x.h.vip.length+' 張 · '):''}${x.h.tables.length} 張編號枱</div>
-        </div>
-        ${x.keys.length? `<div class="bars">${x.keys.map(k=>{const v=x.tables[k];const p=v.t?Math.round(v.i/v.t*100):0;
-          return `<div class="b" style="grid-template-columns:118px 1fr 56px;margin:6px 0;font-size:12.5px">
-            <div>${esc(T[k]?T[k].label:('枱 '+k))}</div>
-            <div class="track"><div class="fill" style="width:${p}%"></div></div>
-            <div class="muted">${v.i}/${v.t}</div></div>`}).join('')}</div>`
-          : '<div class="small muted">未有名單</div>'}
-      </div>`).join('')}
-    <div class="grid2">
-      <div class="card">
-        <h3 style="font-size:15px">最近報到</h3>
-        ${recent.length?recent.map(l=>`<div class="guestrow"><div><b>${esc(l.name)}</b> <span class="small muted">${esc(T[l.table]?T[l.table].short:'')} · ${esc(T[l.table]?T[l.table].label:'枱 '+l.table)} · 座 ${esc(l.seat)}</span></div><div class="small">${HK(l.at)} ${l.synced?'':'<span class="tag">待傳</span>'}</div></div>`).join(''):'<div class="small muted">仲未有人報到</div>'}
-      </div>
-      <div class="card">
-        <h3 style="font-size:15px">工作人員</h3>
-        ${Object.keys(byStaff).length?Object.entries(byStaff).map(([k,v])=>`<div class="guestrow"><div>${esc(k)}</div><div class="small muted">${v} 位</div></div>`).join(''):'<div class="small muted">—</div>'}
-        <div class="small muted" style="margin-top:10px">同一人重複掃描唔會重覆計。</div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h3 style="font-size:15px;margin:0">按枱點名表（後備列印用）</h3>
-        <button class="btn ghost sm" id="st-sheet">顯示／收起</button>
-      </div>
-      <div id="sheet" style="display:none"></div>
-    </div>
-    <div class="card tight">
-      <div class="row" style="justify-content:space-between">
-        <button class="btn ghost sm" id="st-reset">重設示範資料</button>
-        <span class="small muted">真實版本：即時更新 + 匯出 Excel</span>
-      </div>
+    const t=tableOf(g);
+    const badge=`<span class="badge" style="background:${String(g.chapter).toUpperCase()==='POWER'?'#1F5B8C':'#7A3E9D'}">分會 ${esc(String(g.chapter).toUpperCase())}</span>`;
+    const head = kind==='ok'
+      ? `<div class="title">✓ 已報到</div>`
+      : `<div class="title">已於 ${HK(g.at)} 報到</div>`;
+    body.innerHTML=`<div class="${kind==='ok'?'res-ok':'res-dup'}">
+      ${head}
+      <div class="seatrow"><div class="tnum">${esc(t.label.replace('枱 ',''))}</div><div class="lbl">枱號</div>
+        <div class="tnum" style="margin-left:18px">${esc(g.seat)}</div><div class="lbl">座位</div></div>
+      <div class="meta">${badge} <span class="muted">${esc(t.short)}</span></div>
+      <div class="small" style="margin-top:6px">${kind==='ok'?('報到時間 <b>'+HK(g.at)+'</b>'):'請通知工作人員'}</div>
     </div>`;
-  $('#st-reset').onclick=()=>{ S=seedState(); save(); renderAll(); toast('已重設示範資料'); };
-  $('#st-sheet').onclick=()=>{
-    const el=$('#sheet');
-    if(el.style.display==='none'){ el.style.display='block'; if(!el.dataset.done){ el.innerHTML=sheetHtml(); el.dataset.done='1'; } }
-    else el.style.display='none';
-  };
-}
-function sheetHtml(){
-  return HALLS.map(h=>{
-    const gs=S.guests.filter(g=>tableOf(g).hallId===h.id);
-    if(!gs.length) return '';
-    const keys=[...new Set(gs.map(g=>g.table))].sort((a,b)=>T[a].sort-T[b].sort);
-    return `<h4 style="font-size:14px;margin:10px 0 6px">${esc(h.name)}</h4>
-      <div class="tblgrid">${keys.map(k=>{
-        const list=gs.filter(g=>g.table===k).sort((a,b)=>Number(a.seat)-Number(b.seat));
-        return `<div class="tblbox"><h4>${esc(T[k].label)}<span>${h.short}</span></h4>
-          ${list.map(g=>`<div class="seatline"><div class="no">${esc(g.seat)}</div><div>${esc(g.name)}</div><div class="box"></div></div>`).join('')}
-        </div>`}).join('')}</div>`;
-  }).join('');
-}
-
-/* ---------- 名單與編座 ---------- */
-function tableOptions(sel){
-  let out='';
-  HALLS.forEach(h=>{
-    out+=`<optgroup label="${h.name}">`;
-    h.vip.forEach(v=>{ out+=`<option value="${v.key}" ${sel===v.key?'selected':''}>${v.label}</option>`; });
-    h.tables.forEach(n=>{ out+=`<option value="${n}" ${String(sel)===String(n)?'selected':''}>枱 ${n}</option>`; });
-    out+='</optgroup>';
-  });
-  return out;
-}
-function seatOptions(g){
-  let out='';
-  for(let i=1;i<=12;i++){
-    const taken=S.guests.some(x=>x.id!==g.id && x.table===g.table && Number(x.seat)===i);
-    out+=`<option value="${i}" ${Number(g.seat)===i?'selected':''} ${taken?'disabled':''}>${i}${taken?'（已用）':''}</option>`;
   }
-  return out;
-}
-function renderRoster(){
-  const el=$('#ro-body'); if(!el) return;
-  const qEl=$('#ro-q');
-  const q=qEl? qEl.value : '';
-  const k=q.trim().toLowerCase();
-  const list=S.guests.filter(g=> !k || (g.name+' '+(g.chapter||'')+' '+tLabel(g)+' '+g.seat).toLowerCase().includes(k));
-  const missing=S.guests.filter(g=>!(Number(g.seat)>=1&&Number(g.seat)<=12)).length;
-  el.innerHTML=`
-    <div class="card tight">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px">
-        <div class="small muted">共 <b>${S.guests.length}</b> 位 · 未編座 <b>${missing}</b> 位</div>
-        <div class="row" style="gap:8px">
-          <button class="btn sm" id="ro-auto">自動編座</button>
-          <button class="btn ghost sm" id="ro-csv">匯出 CSV</button>
-        </div>
-      </div>
-      <input id="ro-q" placeholder="搜尋姓名／分會／枱號" value="${esc(q)}">
-    </div>
-    <div class="card" style="padding:4px 10px;overflow-x:auto">
-      <table class="roster">
-        <thead><tr><th style="width:24%">姓名</th><th style="width:30%">分會</th><th style="width:22%">枱號</th><th style="width:13%">座位</th><th style="width:11%">狀態</th></tr></thead>
-        <tbody>${list.map(g=>`<tr data-id="${g.id}" class="${g.status==='in'?'at':''}">
-          <td class="nm">${esc(g.name)}<div class="small muted" style="font-weight:400">${esc(g.type)}</div></td>
-          <td><input class="ed-chap" value="${esc(g.chapter||'')}" placeholder="未填"></td>
-          <td><select class="ed-table">${tableOptions(g.table)}</select></td>
-          <td><select class="ed-seat">${seatOptions(g)}</select></td>
-          <td class="small">${g.status==='in'?'<span style="color:#12805c">已到 '+HK(g.at)+'</span>':'未到'}</td>
-        </tr>`).join('')}</tbody>
-      </table>
-      ${list.length?'':'<div class="small muted" style="padding:14px 6px">搵唔到。</div>'}
-    </div>`;
-  $('#ro-auto').onclick=autoAssignSeats;
-  $('#ro-csv').onclick=exportCsv;
-  const q2=$('#ro-q');
-  q2.oninput=()=>{ const pos=q2.selectionStart; renderRoster(); const n=$('#ro-q'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } };
-  $$('#ro-body tr[data-id]').forEach(tr=>{
-    const g=S.guests.find(x=>x.id===tr.dataset.id); if(!g) return;
-    tr.querySelector('.ed-chap').onchange=e=>{ g.chapter=e.target.value.trim(); save(); renderAll(); toast('已更新 '+g.name+' 嘅分會'); };
-    tr.querySelector('.ed-table').onchange=e=>{
-      const t=e.target.value;
-      const taken=S.guests.some(x=>x.id!==g.id && x.table===t && Number(x.seat)===Number(g.seat));
-      g.table=t; if(taken) g.seat='';
-      save(); renderAll();
-      toast(taken? '調到 '+T[t].label+'，原座位已被佔，請再揀座位' : '已調到 '+T[t].label);
-    };
-    tr.querySelector('.ed-seat').onchange=e=>{
-      const s=e.target.value;
-      if(S.guests.some(x=>x.id!==g.id && x.table===g.table && Number(x.seat)===Number(s))){ toast('座位 '+s+' 已經有人'); renderAll(); return; }
-      g.seat=s; g.autoSeat=false; save(); renderAll(); toast(g.name+' → 座 '+s);
-    };
-  });
-}
-function autoAssignSeats(){
-  let n=0; const full=new Set();
-  const byTable={};
-  S.guests.forEach(g=>{ (byTable[g.table]=byTable[g.table]||[]).push(g); });
-  Object.keys(byTable).forEach(k=>{
-    const list=byTable[k];
-    const used=new Set(list.map(g=>Number(g.seat)).filter(x=>x>=1&&x<=12));
-    list.forEach(g=>{
-      if(!(Number(g.seat)>=1&&Number(g.seat)<=12)){
-        let s=null; for(let i=1;i<=12;i++) if(!used.has(i)){ s=i; break; }
-        if(s){ g.seat=String(s); g.autoSeat=true; used.add(s); n++; } else full.add(k);
-      }
-    });
-  });
-  save(); renderAll();
-  toast('已自動編座 '+n+' 位'+(full.size?('；'+full.size+' 張枱已滿，需要加枱或調人'):''));
-}
-function exportCsv(){
-  const rows=[['姓名','分會','廳','枱號','座位','身份','狀態','報到時間','Token']];
-  S.guests.forEach(g=>rows.push([g.name,g.chapter||'',tableOf(g).short,tLabel(g),g.seat,g.type,g.status==='in'?'已到':'未到',g.at?HK(g.at):'',g.token]));
-  const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  a.download='bnfc-guests-2026-12-04.csv';
-  a.click();
+  $('#sheet').classList.add('on');
 }
 
-/* ---------- 頁籤 ---------- */
-function renderAll(){
-  renderTickets(); renderCheckin(); renderStats(); renderRoster();
-  const c=$('#ci-clock'); if(c) c.textContent=new Date().toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'});
-}
-function activate(name, scroll){
-  const b=$$('#tabs button').find(x=>x.dataset.tab===name); if(!b) return;
-  $$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  $$('.panel').forEach(p=>p.classList.toggle('on',p.id==='tab-'+name));
-  if(name!=='checkin') stopCam();
-  if(scroll) window.scrollTo({top:0,behavior:'smooth'});
-}
-$('#tabs').onclick=e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  activate(b.dataset.tab, true);
+/* ---- 事件 ---- */
+$('#btnStart').onclick=openCam;
+$('#btnCloseCam').onclick=closeCam;
+$('#btnScanNext').onclick=()=>{ $('#sheet').classList.remove('on'); openCam(); };
+$('#btnAdmin').onclick=()=>{ if(S.staff){ renderAdmin(); show('viewAdmin'); } else { pin=''; renderDots(); $('#pinErr').textContent=''; show('viewPin'); } };
+$('#btnBackHome').onclick=()=>show('viewHome');
+$('#btnBackScan').onclick=()=>{ S.staff=false; save(); show('viewHome'); };
+$('#btnManual').onclick=()=>{
+  const v=prompt('輸入入場碼（或者貼上 QR 連結）');
+  if(v) handleScan(v);
 };
 
-load(); renderAll();
-const h=location.hash.replace('#','');
-if(h) activate(h,false);
-setInterval(()=>{ const c=$('#ci-clock'); if(c) c.textContent=new Date().toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'}); },15000);
+renderMini();
 })();
 </script>
 </body>
