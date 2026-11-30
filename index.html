@@ -185,6 +185,21 @@
   .minput{width:100%;padding:12px 13px;border:1.5px solid #d7ddef;border-radius:12px;font-size:16px;
     letter-spacing:1.5px;font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
   .minput:focus{outline:2px solid rgba(201,162,39,.35);border-color:var(--gold)}
+  .halltabs{display:flex;gap:6px;background:rgba(255,255,255,.85);border:1px solid rgba(201,162,39,.25);border-radius:12px;padding:4px;margin:0 0 12px}
+  .halltabs button{flex:1;border:0;background:transparent;padding:9px;border-radius:9px;font-weight:700;color:#5b6480;font-size:13.5px}
+  .halltabs button.on{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(27,42,107,.12)}
+  .tablegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+  .tbl{background:#fff;border:1px solid rgba(201,162,39,.3);border-radius:12px;padding:9px 4px;text-align:center;font-weight:800;color:var(--navy);font-size:14px;box-shadow:0 3px 10px rgba(27,42,107,.05)}
+  .tbl small{display:block;font-weight:600;font-size:10.5px;color:#7a8098;margin-top:1px}
+  .tbl.done{background:#f3fbf7;border-color:#a9dcc7}
+  .tbl.vip{background:#fff8e8}
+  .seatgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .seat{border-radius:12px;padding:12px 6px;text-align:center;font-weight:800;font-size:15px;border:1.5px solid #e0e3ef;background:#fff;color:var(--navy)}
+  .seat small{display:block;font-size:10px;font-weight:600;color:#8b90a6;margin-top:2px}
+  .seat.in{background:#e9f8f1;border-color:#a9dcc7;color:#12805c}
+  .seat.empty{background:#faf9f4;border-style:dashed;color:#a8adc0}
+  .seathdr{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px}
+  .seathdr h3{margin:0;font-size:15px;color:var(--navy);font-family:"Noto Serif TC",serif}
 </style>
 </head>
 <body>
@@ -229,9 +244,25 @@
       </div>
 
       <div class="card" style="margin-top:16px">
-        <div class="small muted" style="margin-bottom:6px">掃不到 QR？</div>
-        <button class="linkbtn" id="btnManual">手動輸入入場碼</button>
+        <div class="small muted" style="margin-bottom:4px">冇帶 QR、又冇入場碼？</div>
+        <button class="linkbtn" id="btnTables" style="font-size:16px">按枱號報到 →</button>
+        <div style="height:1px;background:rgba(201,162,39,.25);margin:12px 0"></div>
+        <button class="linkbtn" id="btnManual" style="color:#5b6480;font-weight:600;font-size:14px">手動輸入入場碼</button>
       </div>
+    </section>
+
+    <!-- table picker -->
+    <section id="viewTables" class="hidden">
+      <div class="backrow" style="justify-content:space-between">
+        <button class="linkbtn" id="btnBackHome2">← 返回掃描</button>
+        <span class="small muted" id="tblHint">揀枱號</span>
+      </div>
+      <div class="halltabs" id="hallTabs">
+        <button data-hall="main" class="on">主廳</button>
+        <button data-hall="star">星際禮堂</button>
+      </div>
+      <div class="tablegrid" id="tableGrid"></div>
+      <div id="seatPanel"></div>
     </section>
 
     <!-- admin gate -->
@@ -10467,7 +10498,7 @@ const arrived=()=>S.guests.filter(g=>g.status==='in').length;
 
 /* ---- 畫面 ---- */
 function show(id){
-  ['viewHome','viewPin','viewAdmin'].forEach(v=>$('#'+v).classList.toggle('hidden', v!==id));
+  ['viewHome','viewPin','viewAdmin','viewTables'].forEach(v=>$('#'+v).classList.toggle('hidden', v!==id));
   window.scrollTo(0,0);
 }
 function renderMini(){
@@ -10592,12 +10623,60 @@ function showResult(kind, g, raw){
   $('#sheet').classList.add('on');
 }
 
+/* ---- 按枱報到 ---- */
+let curHall='main';
+function renderTables(hallId){
+  curHall=hallId;
+  $$('#hallTabs button').forEach(b=>b.classList.toggle('on', b.dataset.hall===hallId));
+  const h=HALLS.find(x=>x.id===hallId);
+  const all=[...h.vip.map(v=>v.key), ...h.tables.map(String)];
+  const grid=$('#tableGrid'); grid.innerHTML='';
+  all.forEach(key=>{
+    const t=T[key];
+    const gs=S.guests.filter(g=>g.table===key);
+    const inn=gs.filter(g=>g.status==='in').length;
+    const b=document.createElement('button');
+    b.className='tbl'+(gs.length&&inn===gs.length?' done':'')+(t.vip?' vip':'');
+    b.innerHTML=`${esc(t.label.replace('枱 ','').replace('VIP Table ','VIP '))}<small>${gs.length?inn+'/'+gs.length:'空'}</small>`;
+    b.onclick=()=>renderSeats(key);
+    grid.appendChild(b);
+  });
+  $('#seatPanel').innerHTML='';
+  $('#tblHint').textContent='揀枱號（'+all.length+' 張）';
+}
+function renderSeats(key){
+  const t=T[key];
+  const gs=S.guests.filter(g=>g.table===key && Number(g.seat)>=1 && Number(g.seat)<=12);
+  const bySeat={}; gs.forEach(g=>bySeat[Number(g.seat)]=g);
+  let html=`<div class="card"><div class="seathdr"><h3>${esc(t.label)} <span class="small muted">${esc(t.short)}</span></h3><span class="small muted">${gs.filter(g=>g.status==='in').length}/${gs.length||12} 已到</span></div><div class="seatgrid">`;
+  for(let i=1;i<=12;i++){
+    const g=bySeat[i];
+    const cls=g? (g.status==='in'?'seat in':'seat') : 'seat empty';
+    html+=`<button class="${cls}" data-seat="${i}">${i}<small>${g?esc(g.chapter):'空位'}</small></button>`;
+  }
+  html+='</div><div class="small muted" style="margin-top:10px">點「未到」座位即場報到；點空位會新增現場賓客。</div></div>';
+  $('#seatPanel').innerHTML=html;
+  $$('#seatPanel .seat').forEach(b=>b.onclick=()=>{
+    const seat=b.dataset.seat;
+    const g=bySeat[Number(seat)];
+    if(g){ handleGuest(g); }
+    else{
+      const ng={id:'w'+newToken(), chapter:'現場', table:key, seat:String(seat), token:newToken(), status:'out', at:null};
+      S.guests.push(ng); save(); renderMini(); handleGuest(ng);
+    }
+    renderTables(curHall); renderSeats(key);
+  });
+}
+
 /* ---- 事件 ---- */
 $('#btnStart').onclick=openCam;
 $('#btnCloseCam').onclick=closeCam;
-$('#btnScanNext').onclick=()=>{ $('#sheet').classList.remove('on'); openCam(); };
+$('#btnScanNext').onclick=()=>{ $('#sheet').classList.remove('on'); };
 $('#btnAdmin').onclick=()=>{ if(S.staff){ renderAdmin(); show('viewAdmin'); } else { pin=''; renderDots(); $('#pinErr').textContent=''; show('viewPin'); } };
 $('#btnBackHome').onclick=()=>show('viewHome');
+$('#btnTables').onclick=()=>{ renderTables(curHall); show('viewTables'); };
+$('#btnBackHome2').onclick=()=>show('viewHome');
+$('#hallTabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) renderTables(b.dataset.hall); });
 $('#btnBackScan').onclick=()=>{ S.staff=false; save(); show('viewHome'); };
 $('#btnManual').onclick=()=>{
   const m=$('#manualModal'); $('#manualInput').value=''; m.classList.add('on');
