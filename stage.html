@@ -123,11 +123,15 @@ fetch('entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>
 function startSpin(prize, ms){
   if(!ENTRIES.length){ startRoll(); return; }
   stopSpin(); startRoll();
+  $('#view').innerHTML='<div class="chTop" id="spCh"></div><div class="no pulse" id="spNo"></div><div class="tb" id="spTb"></div><div class="pz">'+prize+'</div>';
+  const no=document.getElementById('spNo'), tb=document.getElementById('spTb'), ch=document.getElementById('spCh');
   spinTimer=setInterval(()=>{
     const e=ENTRIES[Math.floor(Math.random()*ENTRIES.length)];
-    $('#view').innerHTML=`<div class="no pulse">${e.n}</div><div class="tb">枱 ${e.t}</div><div class="ch">${e.c||''}</div><div class="pz">${prize}</div>`;
-  },80);
-  setTimeout(stopSpin, ms);
+    if(no) no.textContent=e.n;
+    if(tb) tb.textContent='枱 '+e.t;
+    if(ch) ch.textContent=e.c||'';
+  },100);
+  setTimeout(stopSpin, 12000);
 }
 function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); spinTimer=null; } }
 let SYNC_READY=false;
@@ -208,11 +212,16 @@ function tone(freq,dur,type='sine',vol=.12){
   g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);
   o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime+dur+.02);
 }
+let NOISE_BUF=null;
+function makeNoise(){
+  if(!ac||NOISE_BUF) return;
+  const n=Math.floor(ac.sampleRate*0.06); NOISE_BUF=ac.createBuffer(1,n,ac.sampleRate);
+  const d=NOISE_BUF.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+}
 function noise(dur=.05,vol=.08){
   if(!ac) return;
-  const n=ac.sampleRate*dur, buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
-  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
-  const src=ac.createBufferSource(); src.buffer=buf;
+  if(!NOISE_BUF) makeNoise();
+  const src=ac.createBufferSource(); src.buffer=NOISE_BUF;
   const g=ac.createGain(); g.gain.value=vol;
   const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=1200;
   src.connect(f); f.connect(g); g.connect(master); src.start();
