@@ -2,15 +2,18 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#1B2A6B">
 <title>BNFC 晚宴抽獎</title>
 <style>
   :root{--navy:#1B2A6B;--gold:#C9A227;--gold2:#EFD98A;--ink:#1b2233;--muted:#6b7390;--line:#e3e7f1;--bg:#f6f7fb;--ok:#12805c;--bad:#c62828}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0}
-  body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif}
+  html,body{margin:0;max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-text-size-adjust:100%}
+  body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;touch-action:pan-y}
+  img{max-width:100%}
+  .mbox{max-width:min(520px,calc(100vw - 32px))}
+  button,a{-webkit-user-select:none;user-select:none}
   header{background:linear-gradient(135deg,#131f4f,var(--navy) 60%,#2a3d86);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
   header .t{font-weight:800;letter-spacing:.4px}
   header .s{font-size:11px;color:#c9d2f0}
@@ -203,7 +206,9 @@ $('#pad').addEventListener('click',e=>{
   if(k==='clear') pin=''; else if(k==='del') pin=pin.slice(0,-1); else if(pin.length<4) pin+=k;
   $$('#dots i').forEach((d,i)=>d.classList.toggle('on',i<pin.length));
   if(pin.length===4){
-    if(pin==='1234'){ pin=''; $$('#dots i').forEach(d=>d.classList.remove('on')); show('app'); render(); }
+    if(pin==='1234'){ pin=''; $$('#dots i').forEach(d=>d.classList.remove('on')); show('app'); render();
+      try{ if('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(()=>{}); }catch(e){}
+    }
     else { $('#pinErr').textContent='PIN 不正確'; pin=''; $$('#dots i').forEach(d=>d.classList.remove('on')); }
   }
 });
@@ -284,7 +289,6 @@ function drawOne(extra){
     if(ch) ch.postMessage({type:'result', rec});
     pushRemote({type:'result', rec});
     btn.disabled=false; if(btnX) btnX.disabled=false; render();
-    if(!extra && prizeUsed(p.id)>=p.total) setTimeout(()=>nextGift(), 1200);
   }
   const start=Date.now();
   const timer=setInterval(()=>{
@@ -297,7 +301,12 @@ function drawOne(extra){
 }
 $('#btnNext').onclick=()=>{
   if(!announced){
-    const p=prizeById(S.sel);
+    let p=prizeById(S.sel);
+    if(p && prizeUsed(p.id)>=p.total){
+      const anyLeft=S.prizes.some(x=>prizeUsed(x.id)<x.total);
+      if(anyLeft) nextGift();
+      p=prizeById(S.sel);
+    }
     if(!p) return;
     announced=true;
     pushRemote({type:'gift', gift:{name:p.name, desc:p.desc||'', image:p.image||''}});
@@ -403,8 +412,6 @@ $('#btnCsv').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='bnfc-draw.csv'; a.click();
 };
-
-setInterval(()=>{ const p=prizeById(S.sel); if(p){ lastGiftPush=null; maybePushGift(p); } }, 15000);
 
 /* stage window */
 $('#btnStage').onclick=()=>window.open('stage.html','bnfc-stage','width=1280,height=800');
