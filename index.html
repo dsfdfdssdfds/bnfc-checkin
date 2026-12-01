@@ -320,6 +320,12 @@
         <h3 style="margin:0 0 6px;font-size:14px">最近簽到</h3>
         <div class="list" id="recent"></div>
       </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin:0 0 6px;font-size:14px">重設</h3>
+        <div class="small muted" style="margin-bottom:8px">試完機想把所有報到紀錄歸零，按一下即可。賓客名單同 QR 碼唔會受影響。</div>
+        <button class="btn" id="btnReset" style="width:100%;background:#fff;color:#b42318;border:1.5px solid #f0b7b7">重設所有報到紀錄</button>
+      </div>
     </section>
   </main>
 </div>
@@ -10737,6 +10743,13 @@ function renderSeats(key){
 $('#btnStart').onclick=openCam;
 $('#btnCloseCam').onclick=closeCam;
 $('#btnScanNext').onclick=()=>{ $('#sheet').classList.remove('on'); };
+$('#btnReset').onclick=()=>{
+  if(!confirm('確定要清除所有報到紀錄？此動作不能復原。')) return;
+  S.guests = S.guests.filter(g=>!String(g.id).startsWith('w'));
+  S.guests.forEach(g=>{ g.status='out'; g.at=null; });
+  S.logs=[]; save(); renderMini(); renderAdmin(); updateCamCount();
+  toast('已重設：0 / '+S.guests.length);
+};
 $('#btnAdmin').onclick=()=>{ if(S.staff){ renderAdmin(); show('viewAdmin'); } else { pin=''; renderDots(); $('#pinErr').textContent=''; show('viewPin'); } };
 $('#btnBackHome').onclick=()=>show('viewHome');
 $('#btnTables').onclick=()=>{ renderTables(curHall); show('viewTables'); };
