@@ -90,6 +90,7 @@ const TOPIC='bnfc-draw-7f3k9q2m';
 function handleRemote(raw){
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
   if(m.type==='result'&&m.rec){ stopRoll(); stopSpin(); lastId=m.rec.id||lastId; renderResult(m.rec); return; }
+  if(m.type==='gift'){ lastGift=m.gift; if(!spinTimer) renderGift(m.gift); return; }
   if(m.type==='spin'){ startSpin(m.prize||'', m.ms||1800); return; }
   if(m.type==='rolling'&&m.entry){
     $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
@@ -97,7 +98,16 @@ function handleRemote(raw){
   }
   if(m.type==='release'){ last=null; lastId=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
 }
-let ENTRIES=[], spinTimer=null;
+let ENTRIES=[], spinTimer=null, lastGift=null;
+function renderGift(g){
+  if(!g) return;
+  $('#label').textContent='今 次 獎 品';
+  $('#view').innerHTML=`
+    ${g.image?`<img src="${g.image}" style="max-height:44vh;max-width:70vw;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.55);object-fit:contain">`:''}
+    <div class="pz" style="margin-top:${g.image?'22px':'0'}">${g.name||''}</div>
+    ${g.desc?`<div class="ch" style="margin-top:12px;font-size:clamp(18px,1.8vw,26px)">${g.desc}</div>`:''}
+  `;
+}
 fetch('entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
 function startSpin(prize, ms){
   if(!ENTRIES.length){ startRoll(); return; }
