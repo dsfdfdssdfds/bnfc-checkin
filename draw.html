@@ -256,6 +256,7 @@ function drawOne(extra){
 
   const btn=$('#btnNext'), btnX=$('#btnExtra'); btn.disabled=true; if(btnX) btnX.disabled=true;
   const label=extra? p.name+'（補抽）' : p.name;
+  pushRemote({type:'spin', prize:label, ms:1800});
   const res=$('#lastResult');
   let ticks=0;
   const timer=setInterval(()=>{
