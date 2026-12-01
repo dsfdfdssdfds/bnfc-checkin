@@ -414,8 +414,8 @@ $('#btnCsv').onclick=()=>{
 };
 
 /* stage window */
-$('#btnStage').onclick=()=>window.open('stage.html','bnfc-stage','width=1280,height=800');
-$('#btnStage2').onclick=()=>window.open('stage.html','bnfc-stage','width=1280,height=800');
+$('#btnStage').onclick=()=>window.open('stage.html?v=8','bnfc-stage','width=1280,height=800');
+$('#btnStage2').onclick=()=>window.open('stage.html?v=8','bnfc-stage','width=1280,height=800');
 
 /* init */
 fetch('entries.json').then(r=>r.json()).then(list=>{
