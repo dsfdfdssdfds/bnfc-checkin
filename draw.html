@@ -77,7 +77,7 @@
 </head>
 <body>
 <header>
-  <div><div class="t">BNFC 晚宴抽獎</div><div class="s">控制台 · 只限工作人員</div></div>
+  <div><div class="t">BNFC 晚宴抽獎</div><div class="s">控制台 · v8</div></div>
   <button class="btn ghost" id="btnStage" style="padding:8px 12px;font-size:13px">開啟大螢幕</button>
 </header>
 
@@ -159,7 +159,7 @@
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const HK=t=>new Date(t).toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'});
 const KEY='bnfc_draw_v1';
-const TOPIC='bnfc-draw-7f3k9q2m';
+const TOPIC=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('bnfc-draw') : null;
 function pushRemote(payload){
   try{
@@ -283,7 +283,7 @@ function drawOne(extra){
     if(done) return; done=true;
     clearInterval(timer); clearTimeout(guard);
     const win=pool[Math.floor(Math.random()*pool.length)];
-    const rec={id:'l'+Date.now(), t:win.t, n:win.n, c:win.c, prize:label, prizeId:p.id, extra:!!extra, at:new Date().toISOString()};
+    const rec={id:'l'+Date.now(), t:win.t, n:win.n, c:win.c, prize:label, prizeId:p.id, extra:!!extra, img:p.image||'', desc:p.desc||'', at:new Date().toISOString()};
     S.drawn[eid(win)]=rec; S.log.push(rec); save();
     res.innerHTML=`<div class="no">${win.n}</div><div class="tb">枱 ${win.t} · ${win.c}</div><div class="pz">${label}</div>`;
     if(ch) ch.postMessage({type:'result', rec});
