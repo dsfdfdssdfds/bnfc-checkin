@@ -94,7 +94,7 @@ const KEY='bnfc_draw_v1';
 const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const TOPIC=ROOM;
 const seen=new Set();
-let SYNC_READY=false, SPIN_MIN=2400, spinStartAt=0, resultTimer=null, pendingId=null;
+let SYNC_READY=false, SPIN_MIN=2400, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
 function seenBefore(id){
   if(!id) return false;
   if(seen.has(id)) return true;
@@ -105,6 +105,7 @@ function seenBefore(id){
 function handleRemote(raw, opt){
   if(!SYNC_READY) return;
   opt=opt||{};
+  if(opt.retained && bootDone) return;   // 重連時唔好被舊嘅保留訊息蓋過現況
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
   if(seenBefore(m.id||opt.mid)) return;
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
@@ -167,7 +168,7 @@ function startSync(){
   RT.init({
     room: ROOM,
     onMessage: (raw,o)=>{ handleRemote(raw, {retained:!!(o&&o.retained)}); },
-    onStatus: (ok)=>{ window.__rtConnected=ok; }
+    onStatus: (ok)=>{ window.__rtConnected=ok; if(ok && !bootDone) setTimeout(()=>{ bootDone=true; }, 2500); }
   });
   // 後備通道：ntfy SSE（一條長連線，唔輪詢）
   try{
