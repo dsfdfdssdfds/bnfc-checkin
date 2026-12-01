@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1B2A6B">
+<title>BNFC 晚宴抽獎</title>
+<style>
+  :root{--navy:#1B2A6B;--gold:#C9A227;--gold2:#EFD98A;--ink:#1b2233;--muted:#6b7390;--line:#e3e7f1;--bg:#f6f7fb;--ok:#12805c;--bad:#c62828}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif}
+  header{background:linear-gradient(135deg,#131f4f,var(--navy) 60%,#2a3d86);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
+  header .t{font-weight:800;letter-spacing:.4px}
+  header .s{font-size:11px;color:#c9d2f0}
+  .btn{border:0;border-radius:12px;padding:13px 16px;font:inherit;font-weight:700;background:var(--navy);color:#fff;cursor:pointer}
+  .btn.gold{background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07}
+  .btn.ghost{background:#fff;color:var(--navy);border:1.5px solid #ccd3e8}
+  .btn.bad{background:#fdeaea;color:#a52020;border:1.5px solid #f3c9c9}
+  main{max-width:760px;margin:0 auto;padding:16px 16px 40px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+  .kpi b{display:block;font-size:24px;color:var(--navy)}
+  .kpi span{font-size:11.5px;color:var(--muted)}
+  .prizes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .prize{border:1.5px solid #d9dcec;background:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer}
+  .prize.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .prize small{opacity:.7;font-weight:600}
+  .drawbtn{width:100%;border:0;border-radius:18px;padding:22px;font-size:22px;font-weight:800;cursor:pointer;
+    background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07;box-shadow:0 12px 28px rgba(201,162,39,.35)}
+  .drawbtn:disabled{opacity:.5;box-shadow:none}
+  .result{border-radius:16px;padding:18px;border:2px solid #e6e9f3;background:#fff;text-align:center}
+  .result .no{font-size:64px;font-weight:800;color:var(--navy);line-height:1.1}
+  .result .tb{font-size:20px;font-weight:700;color:#39405a}
+  .result .pz{margin-top:6px;color:var(--gold);font-weight:800;font-size:18px}
+  .anim{animation:pulse .6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eef0f7;font-size:14px;align-items:center}
+  .row:last-child{border-bottom:0}
+  .tag{font-size:11.5px;padding:2px 8px;border-radius:999px;background:#eef1fa;color:#39405a;font-weight:700}
+  .modal{position:fixed;inset:0;background:rgba(10,16,40,.45);display:none;place-items:center;padding:20px;z-index:60}
+  .modal.on{display:grid}
+  .mbox{background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%}
+  input,textarea{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #d6dbea;border-radius:10px}
+  textarea{min-height:140px}
+  .muted{color:var(--muted)}.small{font-size:12.5px}
+  .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:14px auto}
+  .pinpad button{aspect-ratio:1.5/1;border-radius:12px;border:1.5px solid #d7ddef;background:#fff;font-size:19px;font-weight:700}
+  .dots{display:flex;gap:10px;justify-content:center;margin:10px 0}
+  .dots i{width:12px;height:12px;border-radius:50%;background:#dfe4f2}
+  .dots i.on{background:var(--navy)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="t">BNFC 晚宴抽獎</div><div class="s">控制台 · 只限工作人員</div></div>
+  <button class="btn ghost" id="btnStage" style="padding:8px 12px;font-size:13px">開啟大螢幕</button>
+</header>
+
+<main>
+  <section id="gate">
+    <div class="card" style="text-align:center">
+      <div class="muted small">輸入 4 位 PIN</div>
+      <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+      <div id="pinErr" class="small" style="color:var(--bad);height:18px"></div>
+      <div class="pinpad" id="pad">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button data-k="clear">清除</button><button data-k="0">0</button><button data-k="del">⌫</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="kpis">
+      <div class="kpi"><b id="kPool">0</b><span>剩餘</span></div>
+      <div class="kpi"><b id="kDrawn">0</b><span>已抽</span></div>
+      <div class="kpi"><b id="kPrizes">0</b><span>獎品數</span></div>
+    </div>
+
+    <div class="card">
+      <div class="small muted" style="margin-bottom:8px">選擇獎品</div>
+      <div class="prizes" id="prizes"></div>
+      <button class="drawbtn" id="btnDraw">抽 獎</button>
+    </div>
+
+    <div class="card">
+      <div class="small muted" style="margin-bottom:8px">結果</div>
+      <div class="result" id="lastResult"><div class="muted">未有結果</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="border:0;padding:0 0 8px">
+        <div style="font-weight:700">抽獎紀錄</div>
+        <div><button class="btn ghost" id="btnPrizes" style="padding:6px 10px;font-size:12.5px">設定獎品</button>
+        <button class="btn ghost" id="btnCsv" style="padding:6px 10px;font-size:12.5px">匯出 CSV</button></div>
+      </div>
+      <div id="history"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<script>
+(function(){
+'use strict';
+const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const HK=t=>new Date(t).toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'});
+const KEY='bnfc_draw_v1';
+const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('bnfc-draw') : null;
+
+let ENTRIES=[];
+let S={prizes:[], drawn:{}, log:[], sel:null};
+
+function load(){
+  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.prizes) S=s; }catch(e){}
+  if(!S.prizes.length){
+    S.prizes=[
+      {id:'p1',name:'一等獎',total:1},
+      {id:'p2',name:'二等獎',total:3},
+      {id:'p3',name:'三等獎',total:6},
+      {id:'p4',name:'幸運獎',total:10}
+    ];
+  }
+  S.drawn=S.drawn||{}; S.log=S.log||[]; S.sel=S.sel||S.prizes[0].id;
+}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const remaining=()=>ENTRIES.filter(e=>!S.drawn[eid(e)]);
+const eid=e=>e.t+'-'+e.n;
+const prizeById=id=>S.prizes.find(p=>p.id===id);
+const prizeUsed=id=>S.log.filter(l=>l.prizeId===id).length;
+
+function show(id){ ['gate','app'].forEach(v=>$('#'+v).classList.toggle('hidden', v!==id)); }
+
+/* PIN */
+let pin='';
+$('#pad').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const k=b.dataset.k;
+  if(k==='clear') pin=''; else if(k==='del') pin=pin.slice(0,-1); else if(pin.length<4) pin+=k;
+  $$('#dots i').forEach((d,i)=>d.classList.toggle('on',i<pin.length));
+  if(pin.length===4){
+    if(pin==='1234'){ pin=''; $$('#dots i').forEach(d=>d.classList.remove('on')); show('app'); render(); }
+    else { $('#pinErr').textContent='PIN 不正確'; pin=''; $$('#dots i').forEach(d=>d.classList.remove('on')); }
+  }
+});
+
+/* render */
+function render(){
+  $('#kPool').textContent=remaining().length;
+  $('#kDrawn').textContent=Object.keys(S.drawn).length;
+  $('#kPrizes').textContent=S.prizes.length;
+
+  const box=$('#prizes'); box.innerHTML='';
+  S.prizes.forEach(p=>{
+    const left=p.total-prizeUsed(p.id);
+    const b=document.createElement('button');
+    b.className='prize'+(S.sel===p.id?' on':'');
+    b.innerHTML=p.name+' <small>剩 '+Math.max(0,left)+'</small>';
+    b.onclick=()=>{ S.sel=p.id; save(); render(); };
+    box.appendChild(b);
+  });
+
+  const h=$('#history');
+  h.innerHTML = S.log.length? S.log.slice().reverse().slice(0,30).map(l=>
+    `<div class="row"><div><b>枱 ${l.t} · ${l.n} 號</b> <span class="muted">${l.c}</span> <span class="tag">${l.prize}</span></div>
+     <div class="row" style="gap:6px;border:0;padding:0"><span class="small muted">${HK(l.at)}</span><button class="btn bad" data-rel="${l.id}" style="padding:5px 9px;font-size:12px">放回</button></div></div>`
+  ).join('') : '<div class="small muted">未有紀錄</div>';
+  $$('[data-rel]',h).forEach(b=>b.onclick=()=>release(b.dataset.rel));
+}
+
+$('#btnDraw').onclick=()=>{
+  const pool=remaining();
+  if(!pool.length){ alert('已經抽完'); return; }
+  const p=prizeById(S.sel);
+  const left=p.total-prizeUsed(p.id);
+  if(left<=0){ alert(p.name+' 已抽完'); return; }
+
+  const btn=$('#btnDraw'); btn.disabled=true;
+  const res=$('#lastResult');
+  let ticks=0;
+  const timer=setInterval(()=>{
+    const e=pool[Math.floor(Math.random()*pool.length)];
+    res.innerHTML=`<div class="no anim">${e.n}</div><div class="tb">枱 ${e.t}</div><div class="pz">${p.name}</div>`;
+    if(ch) ch.postMessage({type:'rolling', entry:{t:e.t,n:e.n,c:e.c}, prize:p.name});
+    ticks++;
+    if(ticks>18){
+      clearInterval(timer);
+      const win=pool[Math.floor(Math.random()*pool.length)];
+      const rec={id:'l'+Date.now(), t:win.t, n:win.n, c:win.c, prize:p.name, prizeId:p.id, at:new Date().toISOString()};
+      S.drawn[eid(win)]=rec; S.log.push(rec); save();
+      res.innerHTML=`<div class="no">${win.n}</div><div class="tb">枱 ${win.t} · ${win.c}</div><div class="pz">${p.name}</div>`;
+      if(ch) ch.postMessage({type:'result', rec});
+      btn.disabled=false; render();
+    }
+  },90);
+};
+
+function release(id){
+  const i=S.log.findIndex(l=>l.id===id); if(i<0) return;
+  const l=S.log[i];
+  delete S.drawn[l.t+'-'+l.n];
+  S.log.splice(i,1); save(); render();
+  if(ch) ch.postMessage({type:'release', rec:l});
+}
+
+/* prizes */
+$('#btnPrizes').onclick=()=>{
+  const box=$('#mbox');
+  box.innerHTML=`<div style="font-weight:800;font-size:18px;color:var(--navy)">設定獎品</div>
+    <div class="small muted" style="margin:6px 0 10px">每行一個：名稱, 數量（例：一等獎, 1）</div>
+    <textarea id="pzText">${S.prizes.map(p=>p.name+', '+p.total).join('\n')}</textarea>
+    <div class="row" style="margin-top:12px;border:0"><button class="btn ghost" id="pzCancel">取消</button><button class="btn" id="pzSave">儲存</button></div>`;
+  $('#modal').classList.add('on');
+  $('#pzCancel').onclick=()=>$('#modal').classList.remove('on');
+  $('#pzSave').onclick=()=>{
+    const lines=$('#pzText').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    const ps=[];
+    lines.forEach((line,i)=>{
+      const parts=line.split(/[,，]/);
+      const name=(parts[0]||'').trim();
+      const total=Math.max(1,parseInt(parts[1]||'1',10)||1);
+      if(name) ps.push({id:'p'+(i+1),name,total});
+    });
+    if(ps.length){ S.prizes=ps; if(!ps.find(p=>p.id===S.sel)) S.sel=ps[0].id; save(); render(); }
+    $('#modal').classList.remove('on');
+  };
+};
+
+/* csv */
+$('#btnCsv').onclick=()=>{
+  const rows=[['時間','枱號','號碼','分會','獎品']];
+  S.log.forEach(l=>rows.push([new Date(l.at).toLocaleString('zh-HK'),l.t,l.n,l.c,l.prize]));
+  const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='bnfc-draw.csv'; a.click();
+};
+
+/* stage window */
+$('#btnStage').onclick=()=>window.open('stage.html','bnfc-stage','width=1280,height=800');
+
+/* init */
+fetch('entries.json').then(r=>r.json()).then(list=>{
+  ENTRIES=list.map(x=>({t:String(x.t), n:Number(x.n), c:x.c}));
+  load();
+  const last=S.log[S.log.length-1];
+  if(last) $('#lastResult').innerHTML=`<div class="no">${last.n}</div><div class="tb">枱 ${last.t} · ${last.c}</div><div class="pz">${last.prize}</div>`;
+  render();
+}).catch(()=>{ $('#lastResult').innerHTML='<div class="muted">載入名單失敗</div>'; });
+})();
+</script>
+</body>
+</html>
