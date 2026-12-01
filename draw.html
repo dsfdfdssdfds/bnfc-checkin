@@ -154,7 +154,13 @@
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const HK=t=>new Date(t).toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'});
 const KEY='bnfc_draw_v1';
+const TOPIC='bnfc-draw-7f3k9q2m';
 const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('bnfc-draw') : null;
+function pushRemote(payload){
+  try{
+    fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain'}}).catch(()=>{});
+  }catch(e){}
+}
 
 let ENTRIES=[];
 let S={prizes:[], drawn:{}, log:[], sel:null};
@@ -264,6 +270,7 @@ function drawOne(extra){
       S.drawn[eid(win)]=rec; S.log.push(rec); save();
       res.innerHTML=`<div class="no">${win.n}</div><div class="tb">枱 ${win.t} · ${win.c}</div><div class="pz">${label}</div>`;
       if(ch) ch.postMessage({type:'result', rec});
+      pushRemote({type:'result', rec});
       btn.disabled=false; if(btnX) btnX.disabled=false; render();
       if(!extra && prizeUsed(p.id)>=p.total) setTimeout(()=>nextGift(), 1200);
     }
@@ -293,6 +300,7 @@ function release(id){
   delete S.drawn[l.t+'-'+l.n];
   S.log.splice(i,1); save(); render();
   if(ch) ch.postMessage({type:'release', rec:l});
+  pushRemote({type:'release', rec:l});
 }
 
 /* prizes */
