@@ -89,9 +89,11 @@ const $=(s)=>document.querySelector(s);
 const ch=('BroadcastChannel' in window)?new BroadcastChannel('bnfc-draw'):null;
 const KEY='bnfc_draw_v1';
 const TOPIC='bnfc-draw-7f3k9q2m';
-const START_TS=Math.floor(Date.now()/1000)-3;
+let BASELINE=null;
 function handleRemote(raw, mid, time){
-  if(time && time < START_TS) return;
+  if(!SYNC_READY) return;
+  if(time && BASELINE!==null && time<=BASELINE) return;
+  if(time && (BASELINE===null || time>BASELINE)) BASELINE=time;
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
   if(mid && mid===lastMsgId) return;
   if(mid) lastMsgId=mid;
@@ -105,7 +107,7 @@ function handleRemote(raw, mid, time){
   }
   if(m.type==='release'){ last=null; lastId=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
 }
-let ENTRIES=[], spinTimer=null, lastGift=null;
+let ENTRIES=[], spinTimer=null, lastGift=null, lastMsgId=null;
 function renderGift(g){
   if(!g) return;
   $('#label').textContent='今 次 獎 品';
@@ -126,18 +128,27 @@ function startSpin(prize, ms){
   setTimeout(stopSpin, ms);
 }
 function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); spinTimer=null; } }
-try{
-  const es=new EventSource('https://ntfy.sh/'+TOPIC+'/sse');
-  es.onmessage=(e)=>{ try{ const d=JSON.parse(e.data); if(d.event==='message'&&d.message) handleRemote(d.message, d.id, d.time); }catch(err){} };
-}catch(e){}
-setInterval(()=>{
-  window.__pollTicks=(window.__pollTicks||0)+1;
-  fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=15m').then(r=>r.text()).then(txt=>{
-    const lines=txt.split('\n').filter(Boolean);
-    if(!lines.length) return;
-    try{ const d=JSON.parse(lines[lines.length-1]); if(d.event==='message'&&d.message) handleRemote(d.message, d.id, d.time); }catch(e){}
-  }).catch(()=>{});
-}, 2000);
+let SYNC_READY=false;
+function startSync(){
+  if(SYNC_READY) return; SYNC_READY=true;
+  try{
+    const es=new EventSource('https://ntfy.sh/'+TOPIC+'/sse');
+    es.onmessage=(e)=>{ try{ const d=JSON.parse(e.data); if(d.event==='message'&&d.message) handleRemote(d.message, d.id, d.time); }catch(err){} };
+  }catch(e){}
+  setInterval(()=>{
+    window.__pollTicks=(window.__pollTicks||0)+1;
+    fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=15m').then(r=>r.text()).then(txt=>{
+      const lines=txt.split('\n').filter(Boolean);
+      if(!lines.length) return;
+      try{ const d=JSON.parse(lines[lines.length-1]); if(d.event==='message'&&d.message) handleRemote(d.message, d.id, d.time); }catch(e){}
+    }).catch(()=>{});
+  }, 2000);
+}
+// 先記住「開頁時最新一條」嘅時間，唔重播歷史
+fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=2h').then(r=>r.text()).then(txt=>{
+  const lines=txt.split('\n').filter(Boolean);
+  if(lines.length){ try{ const d=JSON.parse(lines[lines.length-1]); if(d.time) BASELINE=d.time; }catch(e){} }
+}).catch(()=>{}).then(()=>startSync(), ()=>startSync());
 let last=null;
 
 /* ---------- 星塵背景 ---------- */
