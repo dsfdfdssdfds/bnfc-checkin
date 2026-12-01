@@ -89,11 +89,12 @@ const $=(s)=>document.querySelector(s);
 const ch=('BroadcastChannel' in window)?new BroadcastChannel('bnfc-draw'):null;
 const KEY='bnfc_draw_v1';
 const TOPIC=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
-let BASELINE=null;
+let BASELINE=(function(){ try{ const v=Number(localStorage.getItem('bnfc_stage_base_'+TOPIC)||0); return v||null; }catch(e){ return null; } })();
+function saveBase(){ try{ if(BASELINE) localStorage.setItem('bnfc_stage_base_'+TOPIC, String(BASELINE)); }catch(e){} }
 function handleRemote(raw, mid, time){
   if(!SYNC_READY) return;
   if(time && BASELINE!==null && time<=BASELINE) return;
-  if(time && (BASELINE===null || time>BASELINE)) BASELINE=time;
+  if(time && (BASELINE===null || time>BASELINE)){ BASELINE=time; saveBase(); }
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
   if(mid && mid===lastMsgId) return;
   if(mid) lastMsgId=mid;
@@ -147,7 +148,7 @@ function startSync(){
 // 先記住「開頁時最新一條」嘅時間，唔重播歷史
 fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=2h').then(r=>r.text()).then(txt=>{
   const lines=txt.split('\n').filter(Boolean);
-  if(lines.length){ try{ const d=JSON.parse(lines[lines.length-1]); if(d.time) BASELINE=d.time; }catch(e){} }
+  if(lines.length){ try{ const d=JSON.parse(lines[lines.length-1]); if(d.time && (!BASELINE || d.time>BASELINE)){ BASELINE=d.time; saveBase(); } }catch(e){} }
 }).catch(()=>{}).then(()=>startSync(), ()=>startSync());
 let last=null;
 
