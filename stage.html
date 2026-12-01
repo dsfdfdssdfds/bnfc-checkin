@@ -63,7 +63,7 @@
 <body>
 <canvas id="sky"></canvas>
 <header>
-  <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW</div></div>
+  <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW · v8</div></div>
   <div style="text-align:right"><div class="n" id="clock"></div><div id="conn" style="font-size:12px;color:rgba(255,255,255,.45);margin-top:2px">連線中…</div></div>
 </header>
 <main>
@@ -88,7 +88,7 @@
 const $=(s)=>document.querySelector(s);
 const ch=('BroadcastChannel' in window)?new BroadcastChannel('bnfc-draw'):null;
 const KEY='bnfc_draw_v1';
-const TOPIC='bnfc-draw-7f3k9q2m';
+const TOPIC=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 let BASELINE=null;
 function handleRemote(raw, mid, time){
   if(!SYNC_READY) return;
@@ -233,7 +233,7 @@ function renderResult(rec){
 let lastId=null;
 function renderResult(rec,silent){
   last=rec;
-  $('#view').innerHTML=`<div class="resultZoom"><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="ch">${rec.c}</div><div class="pz">${rec.prize}</div>`;
+  $('#view').innerHTML=`<div class="resultZoom"><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="ch">${rec.c}</div><div class="pz">${rec.prize}</div>`+(rec.img?`<img src="${rec.img}" style="max-height:24vh;max-width:60vw;margin-top:18px;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);object-fit:contain">`:'')+(rec.desc?`<div class="ch" style="margin-top:8px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
   if(!silent){ fanfare(); confetti(200); }
 }
 function loadState(){
