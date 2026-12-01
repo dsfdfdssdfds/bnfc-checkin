@@ -68,6 +68,8 @@
   .drawrow{display:flex;gap:10px;margin-top:12px}
   .drawrow .btn{flex:0 0 34%}
   .drawrow .drawbtn{flex:1;padding:18px;font-size:19px}
+  .drawbtn.ready{background:linear-gradient(135deg,#ff6b6b,#e23d3d);color:#fff;animation:readyPulse 1s ease-in-out infinite}
+  @keyframes readyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 </style>
 </head>
 <body>
@@ -257,40 +259,63 @@ function drawOne(extra){
   } else {
     p=prizeById(S.sel);
   }
-  if(!p) return;
+  if(!p){ if(S.prizes[0]){ S.sel=S.prizes[0].id; p=S.prizes[0]; render(); } else { alert('未設定禮品'); return; } }
   const pool=remaining();
-  if(!pool.length){ alert('已經抽完'); return; }
+  if(!pool.length){ alert('已經抽完（名單冇剩）'); return; }
   const used=prizeUsed(p.id);
-  if(!extra && used>=p.total){ nextGift(); return; }
+  if(!extra && used>=p.total){
+    const anyLeft=S.prizes.some(x=>prizeUsed(x.id)<x.total);
+    if(!anyLeft){ alert('所有禮品已抽完；可撳「補抽」，或去「禮品」加數量'); return; }
+    nextGift(); return;
+  }
 
   const btn=$('#btnNext'), btnX=$('#btnExtra'); btn.disabled=true; if(btnX) btnX.disabled=true;
   const label=extra? p.name+'（補抽）' : p.name;
   pushRemote({type:'spin', prize:label, ms:1800});
   const res=$('#lastResult');
-  let ticks=0;
+  let done=false;
+  function finish(){
+    if(done) return; done=true;
+    clearInterval(timer); clearTimeout(guard);
+    const win=pool[Math.floor(Math.random()*pool.length)];
+    const rec={id:'l'+Date.now(), t:win.t, n:win.n, c:win.c, prize:label, prizeId:p.id, extra:!!extra, at:new Date().toISOString()};
+    S.drawn[eid(win)]=rec; S.log.push(rec); save();
+    res.innerHTML=`<div class="no">${win.n}</div><div class="tb">枱 ${win.t} · ${win.c}</div><div class="pz">${label}</div>`;
+    if(ch) ch.postMessage({type:'result', rec});
+    pushRemote({type:'result', rec});
+    btn.disabled=false; if(btnX) btnX.disabled=false; render();
+    if(!extra && prizeUsed(p.id)>=p.total) setTimeout(()=>nextGift(), 1200);
+  }
+  const start=Date.now();
   const timer=setInterval(()=>{
     const e=pool[Math.floor(Math.random()*pool.length)];
     res.innerHTML=`<div class="no anim">${e.n}</div><div class="tb">枱 ${e.t}</div><div class="pz">${label}</div>`;
     if(ch) ch.postMessage({type:'rolling', entry:{t:e.t,n:e.n,c:e.c}, prize:label});
-    ticks++;
-    if(ticks>18){
-      clearInterval(timer);
-      const win=pool[Math.floor(Math.random()*pool.length)];
-      const rec={id:'l'+Date.now(), t:win.t, n:win.n, c:win.c, prize:label, prizeId:p.id, extra:!!extra, at:new Date().toISOString()};
-      S.drawn[eid(win)]=rec; S.log.push(rec); save();
-      res.innerHTML=`<div class="no">${win.n}</div><div class="tb">枱 ${win.t} · ${win.c}</div><div class="pz">${label}</div>`;
-      if(ch) ch.postMessage({type:'result', rec});
-      pushRemote({type:'result', rec});
-      btn.disabled=false; if(btnX) btnX.disabled=false; render();
-      if(!extra && prizeUsed(p.id)>=p.total) setTimeout(()=>nextGift(), 1200);
-    }
+    if(Date.now()-start>1700) finish();
   },90);
+  const guard=setTimeout(finish, 6000);
 }
-$('#btnNext').onclick=()=>drawOne(false);
+$('#btnNext').onclick=()=>{
+  if(!announced){
+    const p=prizeById(S.sel);
+    if(!p) return;
+    announced=true;
+    pushRemote({type:'gift', gift:{name:p.name, desc:p.desc||'', image:p.image||''}});
+    const b=$('#btnNext'); b.textContent='抽！'; b.classList.add('ready');
+    animateGift();
+    return;
+  }
+  announced=false;
+  const b=$('#btnNext'); b.textContent='抽下一個'; b.classList.remove('ready');
+  drawOne(false);
+};
 $('#btnExtra').onclick=()=>drawOne(true);
+let announced=false;
 
 function nextGift(){
   if(!S.prizes.length) return;
+  announced=false;
+  const b=$('#btnNext'); if(b){ b.textContent='抽下一個'; b.classList.remove('ready'); }
   const idx=S.prizes.findIndex(x=>x.id===S.sel);
   for(let k=1;k<=S.prizes.length;k++){
     const cand=S.prizes[(idx+k)%S.prizes.length];
