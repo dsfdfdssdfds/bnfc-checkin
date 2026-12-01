@@ -86,6 +86,7 @@
       <div class="small muted" style="margin-bottom:8px">選擇獎品</div>
       <div class="prizes" id="prizes"></div>
       <button class="drawbtn" id="btnDraw">抽 獎</button>
+      <button class="btn ghost" id="btnStage2" style="width:100%;margin-top:10px;padding:14px;font-size:15px">開啟大螢幕（投影用）</button>
     </div>
 
     <div class="card">
@@ -243,6 +244,7 @@ $('#btnCsv').onclick=()=>{
 
 /* stage window */
 $('#btnStage').onclick=()=>window.open('stage.html','bnfc-stage','width=1280,height=800');
+$('#btnStage2').onclick=()=>window.open('stage.html','bnfc-stage','width=1280,height=800');
 
 /* init */
 fetch('entries.json').then(r=>r.json()).then(list=>{
