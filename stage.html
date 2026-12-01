@@ -167,11 +167,19 @@ function renderResult(rec){
   $('#view').innerHTML=`<div class="no flash">${rec.n}</div><div class="tb">枱 ${rec.t}</div><div class="ch">${rec.c}</div><div class="pz">${rec.prize}</div>`;
   fanfare(); confetti(200);
 }
+let lastId=null;
+function renderResult(rec,silent){
+  last=rec;
+  $('#view').innerHTML=`<div class="no flash">${rec.n}</div><div class="tb">枱 ${rec.t}</div><div class="ch">${rec.c}</div><div class="pz">${rec.prize}</div>`;
+  if(!silent){ fanfare(); confetti(200); }
+}
 function loadState(){
   try{
     const s=JSON.parse(localStorage.getItem(KEY)||'{}');
     if(s.log&&s.log.length){
       $('#ticker').innerHTML=s.log.slice(-5).reverse().map(r=>`<div class="chip"><b>枱 ${r.t} · ${r.n}</b><span>${r.prize}${r.c?' · '+r.c:''}</span></div>`).join('');
+      const lastRec=s.log[s.log.length-1];
+      if(lastRec && lastRec.id!==lastId){ lastId=lastRec.id; renderResult(lastRec); }
     }
   }catch(e){}
 }
@@ -186,11 +194,12 @@ if(ch){
       startRoll();
       return;
     }
-    if(m.type==='result'&&m.rec){ stopRoll(); renderResult(m.rec); loadState(); return; }
-    if(m.type==='release'){ last=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; loadState(); return; }
+    if(m.type==='result'&&m.rec){ stopRoll(); lastId=m.rec.id||lastId; renderResult(m.rec); loadState(); return; }
+    if(m.type==='release'){ last=null; lastId=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; loadState(); return; }
   };
 }
 window.addEventListener('storage',e=>{ if(e.key===KEY) loadState(); });
+setInterval(loadState, 1200);
 
 /* 開始 */
 function reqFS(){
