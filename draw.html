@@ -212,19 +212,31 @@ function release(id){
 /* prizes */
 $('#btnPrizes').onclick=()=>{
   const box=$('#mbox');
-  box.innerHTML=`<div style="font-weight:800;font-size:18px;color:var(--navy)">設定獎品</div>
-    <div class="small muted" style="margin:6px 0 10px">每行一個：名稱, 數量（例：一等獎, 1）</div>
-    <textarea id="pzText">${S.prizes.map(p=>p.name+', '+p.total).join('\n')}</textarea>
-    <div class="row" style="margin-top:12px;border:0"><button class="btn ghost" id="pzCancel">取消</button><button class="btn" id="pzSave">儲存</button></div>`;
+  box.innerHTML=`<div style="font-weight:800;font-size:18px;color:var(--navy)">禮品資料</div>
+    <div class="small muted" style="margin:6px 0 10px">輸入禮品名稱同數量；抽獎時會扣減。</div>
+    <div id="pzRows"></div>
+    <button class="btn ghost" id="pzAdd" style="width:100%;margin-top:6px">＋ 新增禮品</button>
+    <div class="row" style="margin-top:12px;border:0"><button class="btn ghost" id="pzCancel">取消</button><button class="btn gold" id="pzSave">儲存</button></div>`;
+  const rows=$('#pzRows');
+  function addRow(name='',total=''){
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;gap:8px;margin-bottom:8px';
+    d.innerHTML=`<input class="pzName" placeholder="禮品名稱" value="${String(name).replace(/"/g,'&quot;')}" style="flex:2">
+      <input class="pzTotal" type="number" min="1" placeholder="數量" value="${total}" style="flex:1">
+      <button class="btn bad" style="flex:0 0 auto;padding:8px 10px">✕</button>`;
+    d.querySelector('button').onclick=()=>d.remove();
+    rows.appendChild(d);
+  }
+  S.prizes.forEach(p=>addRow(p.name,p.total));
+  if(!S.prizes.length) addRow();
+  $('#pzAdd').onclick=()=>addRow();
   $('#modal').classList.add('on');
   $('#pzCancel').onclick=()=>$('#modal').classList.remove('on');
   $('#pzSave').onclick=()=>{
-    const lines=$('#pzText').value.split('\n').map(x=>x.trim()).filter(Boolean);
     const ps=[];
-    lines.forEach((line,i)=>{
-      const parts=line.split(/[,，]/);
-      const name=(parts[0]||'').trim();
-      const total=Math.max(1,parseInt(parts[1]||'1',10)||1);
+    $$('#pzRows > div').forEach((row,i)=>{
+      const name=(row.querySelector('.pzName').value||'').trim();
+      const total=Math.max(1,parseInt(row.querySelector('.pzTotal').value||'1',10)||1);
       if(name) ps.push({id:'p'+(i+1),name,total});
     });
     if(ps.length){ S.prizes=ps; if(!ps.find(p=>p.id===S.sel)) S.sel=ps[0].id; save(); render(); }
