@@ -141,10 +141,9 @@ function startSync(){
     window.__pollTicks=(window.__pollTicks||0)+1;
     fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=15m').then(r=>r.text()).then(txt=>{
       const lines=txt.split('\n').filter(Boolean);
-      if(!lines.length) return;
-      try{ const d=JSON.parse(lines[lines.length-1]); if(d.event==='message'&&d.message) handleRemote(d.message, d.id, d.time); }catch(e){}
+      lines.forEach(line=>{ try{ const d=JSON.parse(line); if(d.event==='message'&&d.message) handleRemote(d.message, d.id, d.time); }catch(e){} });
     }).catch(()=>{});
-  }, 2000);
+  }, 1200);
 }
 // 先記住「開頁時最新一條」嘅時間，唔重播歷史
 fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=2h').then(r=>r.text()).then(txt=>{
