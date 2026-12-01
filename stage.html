@@ -86,6 +86,25 @@
 const $=(s)=>document.querySelector(s);
 const ch=('BroadcastChannel' in window)?new BroadcastChannel('bnfc-draw'):null;
 const KEY='bnfc_draw_v1';
+const TOPIC='bnfc-draw-7f3k9q2m';
+function handleRemote(raw){
+  let m; try{ m=JSON.parse(raw); }catch(e){ return; }
+  if(m.type==='result'&&m.rec){ stopRoll(); lastId=m.rec.id||lastId; renderResult(m.rec); return; }
+  if(m.type==='rolling'&&m.entry){
+    $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
+    startRoll(); return;
+  }
+  if(m.type==='release'){ last=null; lastId=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
+}
+try{
+  const es=new EventSource('https://ntfy.sh/'+TOPIC+'/sse');
+  es.onmessage=(e)=>{ try{ const d=JSON.parse(e.data); if(d.event==='message'&&d.message) handleRemote(d.message); }catch(err){} };
+}catch(e){}
+setInterval(()=>{
+  fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=30s').then(r=>r.json()).then(list=>{
+    if(Array.isArray(list)&&list.length){ const lm=list[list.length-1]; if(lm.message) handleRemote(lm.message); }
+  }).catch(()=>{});
+}, 5000);
 let last=null;
 
 /* ---------- 星塵背景 ---------- */
