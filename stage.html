@@ -64,7 +64,7 @@
 <body>
 <canvas id="sky"></canvas>
 <header>
-  <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW · v8</div></div>
+  <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW · v9</div></div>
   <div style="text-align:right"><div class="n" id="clock"></div><div id="conn" style="font-size:12px;color:rgba(255,255,255,.45);margin-top:2px">連線中…</div></div>
 </header>
 <main>
@@ -83,34 +83,56 @@
   <div class="hint">按 Esc 可以離開全螢幕</div>
 </div>
 
+<script src="mqtt.min.js"></script>
+<script src="rt.js"></script>
 <script>
 (function(){
 'use strict';
 const $=(s)=>document.querySelector(s);
 const ch=('BroadcastChannel' in window)?new BroadcastChannel('bnfc-draw'):null;
 const KEY='bnfc_draw_v1';
-const TOPIC=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
-let BASELINE=(function(){ try{ const v=Number(localStorage.getItem('bnfc_stage_base_'+TOPIC)||0); return v||null; }catch(e){ return null; } })();
-function saveBase(){ try{ if(BASELINE) localStorage.setItem('bnfc_stage_base_'+TOPIC, String(BASELINE)); }catch(e){} }
-let lastHandledTime=0;
-function handleRemote(raw, mid, time){
+const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
+const TOPIC=ROOM;
+const seen=new Set();
+let SYNC_READY=false, SPIN_MIN=2400, spinStartAt=0, resultTimer=null, pendingId=null;
+function seenBefore(id){
+  if(!id) return false;
+  if(seen.has(id)) return true;
+  seen.add(id);
+  if(seen.size>400){ const it=seen.values(); for(let i=0;i<150;i++){ const v=it.next().value; if(v===undefined) break; seen.delete(v); } }
+  return false;
+}
+function handleRemote(raw, opt){
   if(!SYNC_READY) return;
-  if(time && time<lastHandledTime) return;   // 遲到／亂序訊息唔處理
-  if(time) lastHandledTime=Math.max(lastHandledTime,time);
-  if(time && BASELINE!==null && time<=BASELINE) return;
-  if(time && (BASELINE===null || time>BASELINE)){ BASELINE=time; saveBase(); }
-  try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
-  if(mid && mid===lastMsgId) return;
-  if(mid) lastMsgId=mid;
+  opt=opt||{};
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
-  if(m.type==='result'&&m.rec){ stopRoll(); stopSpin(); lastId=m.rec.id||lastId; renderResult(m.rec); return; }
+  if(seenBefore(m.id||opt.mid)) return;
+  try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
+  if(m.type==='result'&&m.rec){ queueResult(m.rec, !!opt.retained); return; }
   if(m.type==='gift'){ lastGift=m.gift; if(!spinTimer) renderGift(m.gift); return; }
-  if(m.type==='spin'){ startSpin(m.prize||'', m.ms||1800); return; }
-  if(m.type==='rolling'&&m.entry){
-    $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
-    startRoll(); return;
+  if(m.type==='spin'){ if(!resultTimer) startSpin(m.prize||'', m.ms||SPIN_MIN); return; }
+  if(m.type==='release'){ last=null; lastId=null; $('#label').textContent='今 次 獎 品'; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
+}
+function queueResult(rec, silent){
+  if(pendingId && rec.id && pendingId===rec.id && resultTimer) return;
+  if(silent && rec.at){ const age=Date.now()-new Date(rec.at).getTime(); if(age>6*3600*1000) return; } // 舊嘅保留訊息唔播
+  pendingId=rec.id||null;
+  clearTimeout(resultTimer);
+  if(spinTimer){                                  // 已經轉緊：補足最少轉動時間
+    const left=Math.max(0, SPIN_MIN-(Date.now()-spinStartAt));
+    resultTimer=setTimeout(()=>{ resultTimer=null; showResult(rec, silent); }, left);
+  } else if(silent){                              // 重載後直接還原結果，唔播音效
+    showResult(rec, silent);
+  } else {                                        // 冇轉動就收到結果：先補一段轉動
+    startSpin(rec.prize||'', SPIN_MIN);
+    resultTimer=setTimeout(()=>{ resultTimer=null; showResult(rec, silent); }, SPIN_MIN);
   }
-  if(m.type==='release'){ last=null; lastId=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
+}
+function showResult(rec, silent){
+  stopSpin(); stopRoll();
+  pendingId=null; resultTimer=null;
+  lastId=rec.id||lastId;
+  renderResult(rec, silent);
 }
 let ENTRIES=[], spinTimer=null, lastGift=null, lastMsgId=null;
 function renderGift(g){
@@ -124,8 +146,9 @@ function renderGift(g){
 }
 fetch('entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
 function startSpin(prize, ms){
-  if(!ENTRIES.length){ startRoll(); return; }
   stopSpin(); startRoll();
+  spinStartAt=Date.now();
+  clearTimeout(resultTimer); resultTimer=null;
   $('#view').innerHTML='<div class="chTop" id="spCh"></div><div class="no pulse" id="spNo"></div><div class="tb" id="spTb"></div><div class="pz">'+prize+'</div>';
   const no=document.getElementById('spNo'), tb=document.getElementById('spTb'), ch=document.getElementById('spCh');
   spinTimer=setInterval(()=>{
@@ -137,26 +160,22 @@ function startSpin(prize, ms){
   setTimeout(stopSpin, 12000);
 }
 function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); spinTimer=null; } }
-let SYNC_READY=false;
+let SYNC_READY2=false;
 function startSync(){
-  if(SYNC_READY) return; SYNC_READY=true;
+  if(SYNC_READY2) return; SYNC_READY2=true; SYNC_READY=true;
+  // 主要通道：MQTT over WebSocket（即時推送，約 0.1–0.3 秒）
+  RT.init({
+    room: ROOM,
+    onMessage: (raw,o)=>{ handleRemote(raw, {retained:!!(o&&o.retained)}); },
+    onStatus: (ok)=>{ window.__rtConnected=ok; }
+  });
+  // 後備通道：ntfy SSE（一條長連線，唔輪詢）
   try{
-    const es=new EventSource('https://ntfy.sh/'+TOPIC+'/sse');
-    es.onmessage=(e)=>{ try{ const d=JSON.parse(e.data); if(d.event==='message'&&d.message) handleRemote(d.message, d.id, d.time); }catch(err){} };
+    const es=new EventSource('https://ntfy.sh/'+ROOM+'/sse?since=30s');
+    es.onmessage=(e)=>{ try{ const d=JSON.parse(e.data); if(d.event==='message'&&d.message) handleRemote(d.message,{mid:d.id,retained:false}); }catch(err){} };
   }catch(e){}
-  setInterval(()=>{
-    window.__pollTicks=(window.__pollTicks||0)+1;
-    fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=15m').then(r=>r.text()).then(txt=>{
-      const lines=txt.split('\n').filter(Boolean);
-      lines.forEach(line=>{ try{ const d=JSON.parse(line); if(d.event==='message'&&d.message) handleRemote(d.message, d.id, d.time); }catch(e){} });
-    }).catch(()=>{});
-  }, 1200);
 }
-// 先記住「開頁時最新一條」嘅時間，唔重播歷史
-fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=2h').then(r=>r.text()).then(txt=>{
-  const lines=txt.split('\n').filter(Boolean);
-  if(lines.length){ try{ const d=JSON.parse(lines[lines.length-1]); if(d.time && (!BASELINE || d.time>BASELINE)){ BASELINE=d.time; saveBase(); } }catch(e){} }
-}).catch(()=>{}).then(()=>startSync(), ()=>startSync());
+startSync();
 let last=null;
 
 /* ---------- 星塵背景 ---------- */
@@ -264,7 +283,7 @@ function tick(){ $('#clock').textContent=new Date().toLocaleTimeString('zh-HK',{
 tick(); setInterval(tick,15000);
 setInterval(()=>{
   const el=document.getElementById('conn'); if(!el) return;
-  const ok=window.__lastMsgAt && (Date.now()-window.__lastMsgAt<120000);
+  const ok=window.__rtConnected || (window.__lastMsgAt && (Date.now()-window.__lastMsgAt<120000));
   el.textContent=ok?'● 已連線':'● 未連線（等控制台）';
   el.style.color=ok?'#7ee2b8':'rgba(255,255,255,.45)';
 },3000);
