@@ -284,8 +284,10 @@ function renderResult(rec){
   fanfare(); confetti(200);
 }
 let lastId=null;
+let lastResultAt=0;
 function renderResult(rec,silent){
   last=rec;
+  lastResultAt=Date.parse(rec.at)||Date.now();
   $('#label').textContent='恭喜你！！';
   $('#view').innerHTML=`<div class="resultZoom"><div class="chTop">${rec.c}</div><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="pz">${rec.prize}</div>`+(rec.img?`<img src="${rec.img}" style="max-height:24vh;max-width:60vw;margin-top:18px;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);object-fit:contain">`:'')+(rec.desc?`<div class="ch" style="margin-top:8px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
   if(!silent){ fanfare(); confetti(200); }
@@ -296,7 +298,7 @@ function loadState(){
     if(s.log&&s.log.length){
       $('#ticker').innerHTML=s.log.slice(-5).reverse().map(r=>`<div class="chip"><b>枱 ${r.t} · ${r.n}</b><span>${r.prize}${r.c?' · '+r.c:''}</span></div>`).join('');
       const lastRec=s.log[s.log.length-1];
-      if(lastRec && lastRec.id!==lastId){ lastId=lastRec.id; renderResult(lastRec); }
+      if(lastRec && lastRec.id!==lastId && (Date.parse(lastRec.at)||0) > lastResultAt){ lastId=lastRec.id; renderResult(lastRec); }
     }
   }catch(e){}
 }
