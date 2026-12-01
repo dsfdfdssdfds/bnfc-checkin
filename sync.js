@@ -1,6 +1,7 @@
 /* BNFC 晚宴報到 — 雲端同步（多部手機共用同一份紀錄）
- * 由 inject.js 在 index.html 末尾加入一行 <script src="/sync.js" defer></script>
- * 本機有新報到 → 上傳全部已報到名單（聯集，不覆蓋別人）；每 3 秒拉回別人的報到；合併後重畫畫面。
+ * inject.js 會做兩件事：1) 首頁末尾加 <script src="/sync.js" defer></script>
+ *                      2) 把頁面內部狀態暴露成 window.__bnfc
+ * 本機有新報到 → 上傳已報到名單（聯集）；每 3 秒拉回別人的報到；合併後重畫畫面。
  */
 (function () {
   "use strict";
@@ -8,7 +9,8 @@
   var LS = { gen: "bnfc_sync_gen_v1", dev: "bnfc_sync_dev_v1" };
   var stateKey = "bnfc_checkin_v8";
 
-  function page() { try { return S; } catch (e) { return null; } }
+  function app() { return window.__bnfc || null; }
+  function page() { var a = app(); return a ? a.S : null; }
 
   var gen = localStorage.getItem(LS.gen) || "";
   var dev = localStorage.getItem(LS.dev) || "";
@@ -19,16 +21,19 @@
   var busy = false, dirty = false, resetting = false, pill = null, lastIn = 0;
 
   function saveLocal() {
-    try { var s = page(); if (s) localStorage.setItem(stateKey, JSON.stringify(s)); } catch (e) {}
+    var a = app();
+    try { if (a && a.save) a.save(); } catch (e) {}
   }
 
   function repaint() {
-    try { renderMini(); } catch (e) {}
+    var a = app();
+    if (!a) return;
+    try { a.renderMini(); } catch (e) {}
     try {
       var v = document.getElementById("viewAdmin");
-      if (v && !v.classList.contains("hidden")) renderAdmin();
+      if (v && !v.classList.contains("hidden")) a.renderAdmin();
     } catch (e) {}
-    try { updateCamCount(); } catch (e) {}
+    try { a.updateCamCount(); } catch (e) {}
   }
 
   function addLog(g, at) {
@@ -53,14 +58,14 @@
     return n;
   }
 
-  function setPill(ok) {
+  function setPill(ok, label) {
     if (!pill) {
       pill = document.createElement("div");
       pill.id = "bnfcCloudPill";
       pill.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9998;font:600 10px/1.5 -apple-system,'PingFang HK','Microsoft JhengHei',sans-serif;padding:3px 8px;border-radius:99px;pointer-events:none;opacity:.9;transition:opacity .3s";
       document.body.appendChild(pill);
     }
-    pill.textContent = ok ? "● 雲端同步" : "● 只存本機";
+    pill.textContent = label || (ok ? "● 雲端同步" : "● 只存本機");
     pill.style.background = ok ? "#e9f8f1" : "#fdecec";
     pill.style.color = ok ? "#12805c" : "#c62828";
     pill.style.border = "1px solid " + (ok ? "#bfe8d6" : "#f3c2c2");
@@ -186,5 +191,10 @@
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) pull();
   });
-  setTimeout(function () { lastIn = arrived(); pull(); push(); }, 400);
+  setTimeout(function () {
+    if (!app()) { setPill(false, "● 請重新載入頁面"); return; }
+    lastIn = arrived();
+    pull();
+    push();
+  }, 500);
 })();
