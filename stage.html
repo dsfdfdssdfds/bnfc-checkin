@@ -111,7 +111,7 @@ function handleRemote(raw, opt){
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
   if(m.type==='result'&&m.rec){ queueResult(m.rec, !!opt.retained); return; }
   if(m.type==='gift'){ lastGift=m.gift; if(!spinTimer) renderGift(m.gift); return; }
-  if(m.type==='spin'){ if(!spinTimer && !resultTimer) startSpin(m.prize||'', m.ms||SPIN_MIN); return; }
+  if(m.type==='spin'){ if(!resultTimer) startSpin(m.prize||'', m.ms||SPIN_MIN); return; }
   if(m.type==='release'){ last=null; lastId=null; $('#label').textContent='今 次 獎 品'; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
 }
 function queueResult(rec, silent){
@@ -147,12 +147,13 @@ function renderGift(g){
 }
 fetch('entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
 function startSpin(prize, ms){
-  stopSpin(); startRoll();
+  stopSpin();
   spinStartAt=Date.now();
   clearTimeout(resultTimer); resultTimer=null;
+  const T=Math.max(1200,(ms||SPIN_MIN));
+  startRoll(T);
   $('#view').innerHTML='<div class="chTop" id="spCh"></div><div class="no pulse" id="spNo"></div><div class="tb" id="spTb"></div><div class="pz">'+prize+'</div>';
   const no=document.getElementById('spNo'), tb=document.getElementById('spTb'), ch=document.getElementById('spCh');
-  const T=Math.max(1200,(ms||SPIN_MIN));
   const deltas=[];{let t=0;while(t<T){const p=t/T;const iv=55+405*Math.pow(p,2.6);t+=iv;deltas.push(iv);}}
   let idx=0;
   function tick(){
@@ -257,8 +258,19 @@ function noise(dur=.05,vol=.08){
   const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=1200;
   src.connect(f); f.connect(g); g.connect(master); src.start();
 }
-function startRoll(){ stopRoll(); rollTimer=setInterval(()=>{ noise(.03,.06); tone(180+Math.random()*120,.05,'square',.05); },80); }
-function stopRoll(){ if(rollTimer){clearInterval(rollTimer); rollTimer=null;} }
+function startRoll(T){
+  stopRoll();
+  const D=Math.max(1200,(T||SPIN_MIN));
+  const d=[]; let tt=0; while(tt<D){ const p=tt/D; const iv=55+405*Math.pow(p,2.6); tt+=iv; d.push(iv); }
+  let i=0;
+  function step(){
+    noise(.03,.06); tone(180+Math.random()*120,.05,'square',.05);
+    if(i>=d.length) return;
+    rollTimer=setTimeout(step, d[i++]);
+  }
+  step();
+}
+function stopRoll(){ if(rollTimer){clearTimeout(rollTimer); rollTimer=null;} }
 function fanfare(){
   const seq=[523,659,784,1047,1319];
   seq.forEach((f,i)=>setTimeout(()=>{ tone(f,.5,'triangle',.16); tone(f/2,.5,'sine',.08); },i*110));
@@ -302,7 +314,7 @@ if(ch){
     const m=ev.data||{};
     if(m.type==='rolling'&&m.entry){
       $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
-      startRoll();
+      if(!rollTimer) startRoll();
       return;
     }
     if(m.type==='result'&&m.rec){ stopRoll(); lastId=m.rec.id||lastId; renderResult(m.rec); loadState(); return; }
