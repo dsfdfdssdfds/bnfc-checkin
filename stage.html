@@ -92,8 +92,11 @@ const KEY='bnfc_draw_v1';
 const TOPIC=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 let BASELINE=(function(){ try{ const v=Number(localStorage.getItem('bnfc_stage_base_'+TOPIC)||0); return v||null; }catch(e){ return null; } })();
 function saveBase(){ try{ if(BASELINE) localStorage.setItem('bnfc_stage_base_'+TOPIC, String(BASELINE)); }catch(e){} }
+let lastHandledTime=0;
 function handleRemote(raw, mid, time){
   if(!SYNC_READY) return;
+  if(time && time<lastHandledTime) return;   // 遲到／亂序訊息唔處理
+  if(time) lastHandledTime=Math.max(lastHandledTime,time);
   if(time && BASELINE!==null && time<=BASELINE) return;
   if(time && (BASELINE===null || time>BASELINE)){ BASELINE=time; saveBase(); }
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
