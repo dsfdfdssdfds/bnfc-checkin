@@ -124,6 +124,17 @@
     color:#fff;display:grid;place-items:center}
   .stage .bottom{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));text-align:center;z-index:2}
   .stage .bottom button{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:9px 16px;font-size:13px}
+  .stage .cnt{margin-left:auto;margin-right:10px;font-size:12.5px;font-weight:700;color:#fff;opacity:.92}
+  .scanflash{position:absolute;left:16px;right:16px;top:calc(50% + min(36vw,160px) + 52px);z-index:3;
+    border-radius:16px;padding:12px 14px;display:none;text-align:center;color:#fff;
+    box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .scanflash.on{display:block;animation:pop .18s ease}
+  .scanflash b{display:block;font-size:19px;font-weight:800;letter-spacing:.3px}
+  .scanflash span{display:block;margin-top:4px;font-size:13px;opacity:.95}
+  .scanflash.ok{background:rgba(22,146,92,.94)}
+  .scanflash.dup{background:rgba(190,132,12,.95)}
+  .scanflash.miss{background:rgba(190,56,56,.95)}
+  @keyframes pop{from{transform:scale(.96);opacity:.35}to{transform:scale(1);opacity:1}}
 
   /* result sheet */
   .sheet{
@@ -320,11 +331,13 @@
   <div class="frame"></div>
   <div class="topbar">
     <div class="ttl">掃描 QR code</div>
+    <div class="cnt" id="camCount"></div>
     <button class="iconbtn" id="btnCloseCam" aria-label="關閉">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
   </div>
   <div class="tip">將出席者嘅 QR code 對準中間框內</div>
+  <div class="scanflash" id="scanFlash"></div>
   <div class="bottom"><button id="btnTorch" class="hidden">開閃光燈</button></div>
 </div>
 
@@ -10556,15 +10569,21 @@ async function openCam(){
     const v=$('#cam'); v.srcObject=stream; await v.play();
     stage.classList.add('on');
     $('#camHint').textContent='';
+    try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){}
+    updateCamCount();
+    try{ if('wakeLock' in navigator) navigator.wakeLock.request('screen').then(l=>{ wakeLock=l; }).catch(()=>{}); }catch(e){}
     const cv=document.createElement('canvas'); const ctx=cv.getContext('2d',{willReadFrequently:true});
+    let lastRead=0;
     const tick=()=>{
       if(!stream){ return; }
-      if(v.readyState===v.HAVE_ENOUGH_DATA){
+      const now=Date.now();
+      if(v.readyState===v.HAVE_ENOUGH_DATA && now-lastRead>140){
+        lastRead=now;
         cv.width=v.videoWidth; cv.height=v.videoHeight;
         ctx.drawImage(v,0,0,cv.width,cv.height);
         const img=ctx.getImageData(0,0,cv.width,cv.height);
         const code=window.jsQR? jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'}) : null;
-        if(code && code.data){ closeCam(); handleScan(code.data); return; }
+        if(code && code.data) handleScan(code.data);
       }
       raf=requestAnimationFrame(tick);
     };
@@ -10574,11 +10593,14 @@ async function openCam(){
     toast('開不到相機');
   }
 }
+async function releaseWake(){ try{ if(wakeLock){ await wakeLock.release(); wakeLock=null; } }catch(e){} }
+let wakeLock=null;
 function closeCam(){
   if(raf){ cancelAnimationFrame(raf); raf=null; }
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
   const v=$('#cam'); if(v) v.srcObject=null;
   $('#stage').classList.remove('on');
+  releaseWake();
 }
 
 /* ---- 掃描結果 ---- */
@@ -10587,20 +10609,62 @@ function tokenFrom(raw){
   const m=s.match(/\/t\/([A-Za-z0-9_-]+)/i);
   return (m?m[1]:s).toUpperCase();
 }
+let lastTok='', lastTokAt=0, scanHold=0, flashT=null, actx=null;
 function handleScan(raw){
+  const now=Date.now();
   const tok=tokenFrom(raw);
+  if(now<scanHold) return;
+  if(tok===lastTok && now-lastTokAt<10000) return;
+  lastTok=tok; lastTokAt=now; scanHold=now+350;
   const g=S.guests.find(x=>x.token===tok);
-  if(!g){ showResult('miss', null, raw); return; }
+  if(!g){ beep('miss'); camLive()?showFlash('miss',null,raw):showResult('miss', null, raw); return; }
   handleGuest(g);
 }
+function camLive(){ return $('#stage').classList.contains('on'); }
+function updateCamCount(){
+  const el=$('#camCount'); if(!el) return;
+  el.textContent='已報到 '+arrived()+' / '+S.guests.length;
+}
+function beep(kind){
+  try{
+    if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended') actx.resume();
+    const seq = kind==='ok' ? [[880,0],[1320,.09]] : kind==='dup' ? [[520,0],[520,.14]] : [[240,0],[180,.13]];
+    seq.forEach(pair=>{
+      const f=pair[0], d=pair[1];
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type='sine'; o.frequency.value=f;
+      const t0=actx.currentTime+d;
+      g.gain.setValueAtTime(.0001,t0);
+      g.gain.exponentialRampToValueAtTime(.13,t0+.012);
+      g.gain.exponentialRampToValueAtTime(.0001,t0+.13);
+      o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+.15);
+    });
+  }catch(e){}
+}
+function showFlash(kind,g,raw){
+  const el=$('#scanFlash'); if(!el) return;
+  const t=g?tableOf(g):null;
+  const label=g?('枱 '+esc(String(t.label).replace('枱 ',''))+' · '+esc(g.seat)+' 號 · '+esc(String(g.chapter).toUpperCase())):'';
+  el.className='scanflash on '+kind;
+  if(kind==='ok') el.innerHTML='<b>✓ 已報到</b><span>'+label+'</span>';
+  else if(kind==='dup') el.innerHTML='<b>⚠ 已於 '+HK(g.at)+' 報到</b><span>'+label+'</span>';
+  else el.innerHTML='<b>✖ 查無此票</b><span>'+esc(String(raw||'').slice(0,48))+'</span>';
+  clearTimeout(flashT);
+  flashT=setTimeout(()=>el.classList.remove('on'), kind==='ok'?1600:2600);
+  updateCamCount();
+}
 function handleGuest(g){
-  if(g.status==='in'){ showResult('dup', g); return; }
+  const live=camLive();
+  if(g.status==='in'){ beep('dup'); live?showFlash('dup',g):showResult('dup',g); return; }
   const at=new Date().toISOString();
   g.status='in'; g.at=at;
   S.logs.unshift({id:newToken(), guestId:g.id, table:g.table, seat:g.seat, chapter:g.chapter, at});
   save(); renderMini();
-  showResult('ok', g);
+  beep('ok');
+  live?showFlash('ok',g):showResult('ok',g);
   if(navigator.vibrate) navigator.vibrate(40);
+  updateCamCount();
 }
 function showResult(kind, g, raw){
   const body=$('#sheetBody');
