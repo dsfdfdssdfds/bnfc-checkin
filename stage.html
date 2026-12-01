@@ -89,13 +89,26 @@ const KEY='bnfc_draw_v1';
 const TOPIC='bnfc-draw-7f3k9q2m';
 function handleRemote(raw){
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
-  if(m.type==='result'&&m.rec){ stopRoll(); lastId=m.rec.id||lastId; renderResult(m.rec); return; }
+  if(m.type==='result'&&m.rec){ stopRoll(); stopSpin(); lastId=m.rec.id||lastId; renderResult(m.rec); return; }
+  if(m.type==='spin'){ startSpin(m.prize||'', m.ms||1800); return; }
   if(m.type==='rolling'&&m.entry){
     $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
     startRoll(); return;
   }
   if(m.type==='release'){ last=null; lastId=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
 }
+let ENTRIES=[], spinTimer=null;
+fetch('entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
+function startSpin(prize, ms){
+  if(!ENTRIES.length){ startRoll(); return; }
+  stopSpin(); startRoll();
+  spinTimer=setInterval(()=>{
+    const e=ENTRIES[Math.floor(Math.random()*ENTRIES.length)];
+    $('#view').innerHTML=`<div class="no pulse">${e.n}</div><div class="tb">枱 ${e.t}</div><div class="ch">${e.c||''}</div><div class="pz">${prize}</div>`;
+  },80);
+  setTimeout(stopSpin, ms);
+}
+function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); spinTimer=null; } }
 try{
   const es=new EventSource('https://ntfy.sh/'+TOPIC+'/sse');
   es.onmessage=(e)=>{ try{ const d=JSON.parse(e.data); if(d.event==='message'&&d.message) handleRemote(d.message); }catch(err){} };
