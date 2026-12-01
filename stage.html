@@ -6,64 +6,80 @@
 <meta name="robots" content="noindex,nofollow">
 <title>BNFC 抽獎 · 大螢幕</title>
 <style>
-  :root{--navy:#1B2A6B;--gold:#C9A227;--gold2:#EFD98A}
+  :root{--gold:#C9A227;--gold2:#EFD98A}
   *{box-sizing:border-box}
-  html,body{height:100%;margin:0}
+  html,body{height:100%;margin:0;overflow:hidden}
   body{
     background:
-      radial-gradient(1200px 700px at 15% 0%, rgba(54,190,255,.25), transparent 60%),
-      radial-gradient(1000px 600px at 90% 10%, rgba(255,62,165,.18), transparent 60%),
-      radial-gradient(900px 700px at 50% 110%, rgba(94,72,255,.22), transparent 60%),
+      radial-gradient(1200px 700px at 15% 0%, rgba(54,190,255,.22), transparent 60%),
+      radial-gradient(1000px 600px at 90% 10%, rgba(255,62,165,.16), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(94,72,255,.20), transparent 60%),
       linear-gradient(160deg,#05081a,#0d1535 55%,#1a0f30);
     color:#fff;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;
-    display:flex;flex-direction:column;overflow:hidden
+    display:flex;flex-direction:column
   }
-  body:before{content:"";position:fixed;inset:0;pointer-events:none;
-    background-image:
-      radial-gradient(1.6px 1.6px at 40px 60px, rgba(255,255,255,.7) 50%, transparent 51%),
-      radial-gradient(1.2px 1.2px at 220px 160px, rgba(231,200,119,.7) 50%, transparent 51%),
-      radial-gradient(1.4px 1.4px at 120px 260px, rgba(255,255,255,.45) 50%, transparent 51%);
-    background-size:340px 340px, 420px 420px, 380px 380px;opacity:.6}
-  header{display:flex;justify-content:space-between;align-items:center;padding:26px 46px 0;z-index:1}
+  canvas#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  header{display:flex;justify-content:space-between;align-items:center;padding:26px 46px 0;position:relative;z-index:2}
   header .t{font-size:26px;font-weight:800;letter-spacing:1px}
-  header .s{font-size:15px;color:var(--gold2);letter-spacing:3px;margin-top:4px}
-  header .n{font-size:15px;color:rgba(255,255,255,.55)}
-  main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;z-index:1;padding:0 40px}
-  .label{font-size:22px;letter-spacing:8px;color:var(--gold2);margin-bottom:18px}
-  .no{font-size:clamp(160px,26vw,340px);font-weight:900;line-height:.95;color:#fff;
-    text-shadow:0 0 60px rgba(231,200,119,.45),0 0 18px rgba(255,255,255,.35)}
-  .tb{font-size:clamp(34px,4.4vw,64px);font-weight:800;margin-top:14px}
+  header .s{font-size:15px;color:var(--gold2);letter-spacing:4px;margin-top:4px}
+  header .n{font-size:15px;color:rgba(255,255,255,.5)}
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;z-index:2;padding:0 40px}
+  .label{font-size:22px;letter-spacing:10px;color:var(--gold2);margin-bottom:18px}
+  .no{font-size:clamp(170px,27vw,360px);font-weight:900;line-height:.92;color:#fff;
+    text-shadow:0 0 80px rgba(231,200,119,.5),0 0 22px rgba(255,255,255,.4)}
+  .tb{font-size:clamp(34px,4.4vw,64px);font-weight:800;margin-top:12px}
   .ch{font-size:clamp(20px,2.2vw,32px);color:rgba(255,255,255,.7);margin-top:8px;letter-spacing:2px}
-  .pz{display:inline-block;margin-top:26px;padding:12px 34px;border-radius:999px;
-    background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07;font-size:clamp(22px,2.6vw,36px);font-weight:800}
-  .idle{font-size:clamp(30px,4vw,56px);color:rgba(255,255,255,.75);font-weight:700}
-  footer{padding:0 46px 28px;z-index:1}
-  .tickerLabel{font-size:14px;letter-spacing:4px;color:rgba(255,255,255,.45);margin-bottom:10px}
+  .pz{display:inline-block;margin-top:24px;padding:12px 36px;border-radius:999px;
+    background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07;font-size:clamp(22px,2.6vw,38px);font-weight:800;
+    box-shadow:0 0 50px rgba(201,162,39,.45)}
+  .idle{font-size:clamp(30px,4vw,56px);color:rgba(255,255,255,.8);font-weight:700}
+  footer{padding:0 46px 28px;position:relative;z-index:2}
+  .tickerLabel{font-size:14px;letter-spacing:4px;color:rgba(255,255,255,.4);margin-bottom:10px}
   .ticker{display:flex;gap:14px;overflow:hidden}
-  .chip{background:rgba(255,255,255,.08);border:1px solid rgba(231,200,119,.35);border-radius:14px;padding:10px 16px;min-width:170px}
+  .chip{background:rgba(255,255,255,.08);border:1px solid rgba(231,200,119,.32);border-radius:14px;padding:10px 16px;min-width:180px}
   .chip b{display:block;font-size:26px}
   .chip span{font-size:12px;color:rgba(255,255,255,.6)}
-  .pulse{animation:p .5s ease-in-out infinite}
-  @keyframes p{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-  .flash{animation:f .8s ease}
-  @keyframes f{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}
+  .pulse{animation:p .45s ease-in-out infinite}
+  @keyframes p{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  .flash{animation:f .9s cubic-bezier(.2,.8,.2,1)}
+  @keyframes f{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+
+  /* start overlay */
+  #start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    background:radial-gradient(800px 600px at 50% 45%, rgba(27,42,107,.55), rgba(4,6,18,.92));backdrop-filter:blur(2px)}
+  #start h1{font-size:clamp(30px,3.4vw,52px);margin:0 0 10px;letter-spacing:3px}
+  #start p{color:rgba(255,255,255,.65);margin:0 0 34px;font-size:clamp(15px,1.4vw,20px)}
+  #btnStartBig{border:0;cursor:pointer;border-radius:999px;padding:26px 74px;font-size:clamp(22px,2.4vw,34px);font-weight:900;
+    background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07;letter-spacing:6px;
+    box-shadow:0 0 70px rgba(201,162,39,.55),0 10px 30px rgba(0,0,0,.4);
+    animation:breathe 2.2s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  #start.hidden{display:none}
+  .hint{margin-top:22px;font-size:13px;color:rgba(255,255,255,.4)}
 </style>
 </head>
 <body>
+<canvas id="sky"></canvas>
 <header>
   <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW</div></div>
   <div class="n" id="clock"></div>
 </header>
 <main>
   <div class="label" id="label">抽 獎</div>
-  <div id="view">
-    <div class="idle">準備抽獎…</div>
-  </div>
+  <div id="view"><div class="idle">準備抽獎…</div></div>
 </main>
 <footer>
   <div class="tickerLabel">最近結果</div>
   <div class="ticker" id="ticker"></div>
 </footer>
+
+<div id="start">
+  <h1>BNFC 幸運抽獎</h1>
+  <p>準備好就開始 · 會自動進入全螢幕同開啟音效</p>
+  <button id="btnStartBig">開 始</button>
+  <div class="hint">按 Esc 可以離開全螢幕</div>
+</div>
+
 <script>
 (function(){
 'use strict';
@@ -72,21 +88,90 @@ const ch=('BroadcastChannel' in window)?new BroadcastChannel('bnfc-draw'):null;
 const KEY='bnfc_draw_v1';
 let last=null;
 
+/* ---------- 星塵背景 ---------- */
+const cv=$('#sky'), ctx=cv.getContext('2d');
+let W=0,H=0,parts=[],burst=[],raf=null;
+function resize(){ W=cv.width=innerWidth*devicePixelRatio; H=cv.height=innerHeight*devicePixelRatio; cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; }
+resize(); addEventListener('resize',resize);
+for(let i=0;i<160;i++) parts.push({x:Math.random(),y:Math.random(),r:Math.random()*1.8+.3,s:Math.random()*.00035+.00008,a:Math.random()*.6+.2});
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  parts.forEach(p=>{
+    p.y-=p.s; if(p.y<0){p.y=1;p.x=Math.random();}
+    ctx.beginPath(); ctx.arc(p.x*W,p.y*H,p.r*devicePixelRatio,0,7); ctx.fillStyle=`rgba(255,255,255,${p.a})`; ctx.fill();
+  });
+  burst=burst.filter(b=>b.life>0);
+  burst.forEach(b=>{
+    b.x+=b.vx; b.y+=b.vy; b.vy+=0.12; b.life-=1; b.rot+=b.vr;
+    ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.rot);
+    ctx.fillStyle=b.c; ctx.globalAlpha=Math.max(0,b.life/b.max); ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);
+    ctx.restore();
+  });
+  raf=requestAnimationFrame(loop);
+}
+loop();
+function confetti(n=160){
+  const colors=['#E7C877','#C9A227','#5AC8FA','#FF3EA5','#9B7BFF','#FFFFFF'];
+  for(let i=0;i<n;i++){
+    burst.push({x:W/2+(Math.random()-.5)*W*.5,y:H*.42,vx:(Math.random()-.5)*14*devicePixelRatio,vy:(-Math.random()*14-4)*devicePixelRatio,
+      w:(6+Math.random()*8)*devicePixelRatio,h:(4+Math.random()*6)*devicePixelRatio,c:colors[(Math.random()*colors.length)|0],rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:120,max:120});
+  }
+}
+
+/* ---------- 音效 ---------- */
+let ac=null, master=null, rollTimer=null, ambientNodes=[];
+function initAudio(){
+  if(ac) { if(ac.state==='suspended') ac.resume(); return; }
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain(); master.gain.value=.35; master.connect(ac.destination);
+  // ambient pad
+  [55,82.5,110].forEach((f,i)=>{
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.type='sine'; o.frequency.value=f;
+    g.gain.value=0.035/(i+1);
+    const lfo=ac.createOscillator(), lg=ac.createGain();
+    lfo.frequency.value=0.05+i*0.02; lg.gain.value=0.012;
+    lfo.connect(lg); lg.connect(g.gain);
+    o.connect(g); g.connect(master); o.start(); lfo.start();
+    ambientNodes.push(o,lfo);
+  });
+}
+function tone(freq,dur,type='sine',vol=.12){
+  if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);
+  o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime+dur+.02);
+}
+function noise(dur=.05,vol=.08){
+  if(!ac) return;
+  const n=ac.sampleRate*dur, buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+  const src=ac.createBufferSource(); src.buffer=buf;
+  const g=ac.createGain(); g.gain.value=vol;
+  const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=1200;
+  src.connect(f); f.connect(g); g.connect(master); src.start();
+}
+function startRoll(){ stopRoll(); rollTimer=setInterval(()=>{ noise(.03,.06); tone(180+Math.random()*120,.05,'square',.05); },80); }
+function stopRoll(){ if(rollTimer){clearInterval(rollTimer); rollTimer=null;} }
+function fanfare(){
+  const seq=[523,659,784,1047,1319];
+  seq.forEach((f,i)=>setTimeout(()=>{ tone(f,.5,'triangle',.16); tone(f/2,.5,'sine',.08); },i*110));
+  setTimeout(()=>{ [1047,1319,1568].forEach(f=>tone(f,.8,'sine',.12)); },600);
+}
+
+/* ---------- 畫面 ---------- */
 function renderResult(rec){
   last=rec;
   $('#view').innerHTML=`<div class="no flash">${rec.n}</div><div class="tb">枱 ${rec.t}</div><div class="ch">${rec.c}</div><div class="pz">${rec.prize}</div>`;
-}
-function renderIdle(){
-  if(last) return;
-  $('#view').innerHTML='<div class="idle">準備抽獎…</div>';
+  fanfare(); confetti(200);
 }
 function loadState(){
   try{
     const s=JSON.parse(localStorage.getItem(KEY)||'{}');
     if(s.log&&s.log.length){
-      const recs=s.log.slice(-5).reverse();
-      $('#ticker').innerHTML=recs.map(r=>`<div class="chip"><b>枱 ${r.t} · ${r.n}</b><span>${r.prize}${r.c?' · '+r.c:''}</span></div>`).join('');
-      renderResult(s.log[s.log.length-1]);
+      $('#ticker').innerHTML=s.log.slice(-5).reverse().map(r=>`<div class="chip"><b>枱 ${r.t} · ${r.n}</b><span>${r.prize}${r.c?' · '+r.c:''}</span></div>`).join('');
     }
   }catch(e){}
 }
@@ -96,27 +181,27 @@ tick(); setInterval(tick,15000);
 if(ch){
   ch.onmessage=(ev)=>{
     const m=ev.data||{};
-    if(m.type==='result'&&m.rec){ renderResult(m.rec); loadState(); }
-    if(m.type==='release'){ last=null; renderIdle(); loadState(); }
+    if(m.type==='rolling'&&m.entry){
+      $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
+      startRoll();
+      return;
+    }
+    if(m.type==='result'&&m.rec){ stopRoll(); renderResult(m.rec); loadState(); return; }
+    if(m.type==='release'){ last=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; loadState(); return; }
   };
 }
 window.addEventListener('storage',e=>{ if(e.key===KEY) loadState(); });
 
-// 抽獎進行中嘅動畫（由控制台廣播）
-if(ch){
-  ch.onmessage=(function(prev){
-    return function(ev){
-      const m=ev.data||{};
-      if(m.type==='rolling'&&m.entry){
-        $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
-        return;
-      }
-      if(m.type==='result'&&m.rec){ renderResult(m.rec); loadState(); return; }
-      if(m.type==='release'){ last=null; renderIdle(); loadState(); return; }
-      if(prev) prev(ev);
-    };
-  })(ch.onmessage);
-}
+/* 開始 */
+$('#btnStartBig').onclick=async ()=>{
+  initAudio();
+  try{ await document.documentElement.requestFullscreen(); }catch(e){}
+  $('#start').classList.add('hidden');
+  loadState();
+  confetti(80);
+  tone(660,.25,'sine',.12);
+  setTimeout(()=>tone(880,.35,'sine',.12),160);
+};
 
 loadState();
 })();
