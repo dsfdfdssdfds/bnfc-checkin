@@ -193,14 +193,32 @@ if(ch){
 window.addEventListener('storage',e=>{ if(e.key===KEY) loadState(); });
 
 /* 開始 */
-$('#btnStartBig').onclick=async ()=>{
+function reqFS(){
+  const el=document.documentElement;
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;
+  if(!fn) return null;
+  try{ return fn.call(el,{navigationUI:'hide'}); }catch(e){ return null; }
+}
+function fsHint(){
+  if(document.fullscreenElement) return;
+  let b=$('#fsBtn');
+  if(!b){
+    b=document.createElement('button');
+    b.id='fsBtn'; b.textContent='⛶ 進入全螢幕';
+    b.style.cssText='position:fixed;right:22px;bottom:22px;z-index:30;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;background:linear-gradient(135deg,#e3c45a,#C9A227);color:#241f07;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+    b.onclick=()=>{ const p=reqFS(); if(p&&p.catch) p.catch(()=>{}); setTimeout(()=>{ if(document.fullscreenElement){ b.remove(); } },600); };
+    document.body.appendChild(b);
+  }
+}
+$('#btnStartBig').onclick=()=>{
+  reqFS();                    // 立即請求（保留使用者手勢）
   initAudio();
-  try{ await document.documentElement.requestFullscreen(); }catch(e){}
   $('#start').classList.add('hidden');
   loadState();
   confetti(80);
   tone(660,.25,'sine',.12);
   setTimeout(()=>tone(880,.35,'sine',.12),160);
+  setTimeout(()=>{ if(!document.fullscreenElement) fsHint(); }, 900);
 };
 
 loadState();
