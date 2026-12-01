@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>BNFC 抽獎 · 大螢幕</title>
+<style>
+  :root{--navy:#1B2A6B;--gold:#C9A227;--gold2:#EFD98A}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:
+      radial-gradient(1200px 700px at 15% 0%, rgba(54,190,255,.25), transparent 60%),
+      radial-gradient(1000px 600px at 90% 10%, rgba(255,62,165,.18), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(94,72,255,.22), transparent 60%),
+      linear-gradient(160deg,#05081a,#0d1535 55%,#1a0f30);
+    color:#fff;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;
+    display:flex;flex-direction:column;overflow:hidden
+  }
+  body:before{content:"";position:fixed;inset:0;pointer-events:none;
+    background-image:
+      radial-gradient(1.6px 1.6px at 40px 60px, rgba(255,255,255,.7) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 220px 160px, rgba(231,200,119,.7) 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 120px 260px, rgba(255,255,255,.45) 50%, transparent 51%);
+    background-size:340px 340px, 420px 420px, 380px 380px;opacity:.6}
+  header{display:flex;justify-content:space-between;align-items:center;padding:26px 46px 0;z-index:1}
+  header .t{font-size:26px;font-weight:800;letter-spacing:1px}
+  header .s{font-size:15px;color:var(--gold2);letter-spacing:3px;margin-top:4px}
+  header .n{font-size:15px;color:rgba(255,255,255,.55)}
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;z-index:1;padding:0 40px}
+  .label{font-size:22px;letter-spacing:8px;color:var(--gold2);margin-bottom:18px}
+  .no{font-size:clamp(160px,26vw,340px);font-weight:900;line-height:.95;color:#fff;
+    text-shadow:0 0 60px rgba(231,200,119,.45),0 0 18px rgba(255,255,255,.35)}
+  .tb{font-size:clamp(34px,4.4vw,64px);font-weight:800;margin-top:14px}
+  .ch{font-size:clamp(20px,2.2vw,32px);color:rgba(255,255,255,.7);margin-top:8px;letter-spacing:2px}
+  .pz{display:inline-block;margin-top:26px;padding:12px 34px;border-radius:999px;
+    background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07;font-size:clamp(22px,2.6vw,36px);font-weight:800}
+  .idle{font-size:clamp(30px,4vw,56px);color:rgba(255,255,255,.75);font-weight:700}
+  footer{padding:0 46px 28px;z-index:1}
+  .tickerLabel{font-size:14px;letter-spacing:4px;color:rgba(255,255,255,.45);margin-bottom:10px}
+  .ticker{display:flex;gap:14px;overflow:hidden}
+  .chip{background:rgba(255,255,255,.08);border:1px solid rgba(231,200,119,.35);border-radius:14px;padding:10px 16px;min-width:170px}
+  .chip b{display:block;font-size:26px}
+  .chip span{font-size:12px;color:rgba(255,255,255,.6)}
+  .pulse{animation:p .5s ease-in-out infinite}
+  @keyframes p{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  .flash{animation:f .8s ease}
+  @keyframes f{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW</div></div>
+  <div class="n" id="clock"></div>
+</header>
+<main>
+  <div class="label" id="label">抽 獎</div>
+  <div id="view">
+    <div class="idle">準備抽獎…</div>
+  </div>
+</main>
+<footer>
+  <div class="tickerLabel">最近結果</div>
+  <div class="ticker" id="ticker"></div>
+</footer>
+<script>
+(function(){
+'use strict';
+const $=(s)=>document.querySelector(s);
+const ch=('BroadcastChannel' in window)?new BroadcastChannel('bnfc-draw'):null;
+const KEY='bnfc_draw_v1';
+let last=null;
+
+function renderResult(rec){
+  last=rec;
+  $('#view').innerHTML=`<div class="no flash">${rec.n}</div><div class="tb">枱 ${rec.t}</div><div class="ch">${rec.c}</div><div class="pz">${rec.prize}</div>`;
+}
+function renderIdle(){
+  if(last) return;
+  $('#view').innerHTML='<div class="idle">準備抽獎…</div>';
+}
+function loadState(){
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY)||'{}');
+    if(s.log&&s.log.length){
+      const recs=s.log.slice(-5).reverse();
+      $('#ticker').innerHTML=recs.map(r=>`<div class="chip"><b>枱 ${r.t} · ${r.n}</b><span>${r.prize}${r.c?' · '+r.c:''}</span></div>`).join('');
+      renderResult(s.log[s.log.length-1]);
+    }
+  }catch(e){}
+}
+function tick(){ $('#clock').textContent=new Date().toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'}); }
+tick(); setInterval(tick,15000);
+
+if(ch){
+  ch.onmessage=(ev)=>{
+    const m=ev.data||{};
+    if(m.type==='result'&&m.rec){ renderResult(m.rec); loadState(); }
+    if(m.type==='release'){ last=null; renderIdle(); loadState(); }
+  };
+}
+window.addEventListener('storage',e=>{ if(e.key===KEY) loadState(); });
+
+// 抽獎進行中嘅動畫（由控制台廣播）
+if(ch){
+  ch.onmessage=(function(prev){
+    return function(ev){
+      const m=ev.data||{};
+      if(m.type==='rolling'&&m.entry){
+        $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
+        return;
+      }
+      if(m.type==='result'&&m.rec){ renderResult(m.rec); loadState(); return; }
+      if(m.type==='release'){ last=null; renderIdle(); loadState(); return; }
+      if(prev) prev(ev);
+    };
+  })(ch.onmessage);
+}
+
+loadState();
+})();
+</script>
+</body>
+</html>
