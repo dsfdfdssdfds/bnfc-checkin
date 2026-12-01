@@ -161,6 +161,14 @@ function pushRemote(payload){
     fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain'}}).catch(()=>{});
   }catch(e){}
 }
+let lastGiftPush=null;
+function maybePushGift(p){
+  if(!p) return;
+  const sig=p.id+'|'+p.name+'|'+(p.image||'').length+'|'+(p.desc||'');
+  if(sig===lastGiftPush) return;
+  lastGiftPush=sig;
+  pushRemote({type:'gift', gift:{name:p.name, desc:p.desc||'', image:p.image||''}});
+}
 
 let ENTRIES=[];
 let S={prizes:[], drawn:{}, log:[], sel:null};
@@ -169,10 +177,10 @@ function load(){
   try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.prizes) S=s; }catch(e){}
   if(!S.prizes.length){
     S.prizes=[
-      {id:'p1',name:'一等獎',total:1},
-      {id:'p2',name:'二等獎',total:3},
-      {id:'p3',name:'三等獎',total:6},
-      {id:'p4',name:'幸運獎',total:10}
+      {id:'p1',name:'一等獎',desc:'',image:'',total:1},
+      {id:'p2',name:'二等獎',desc:'',image:'',total:3},
+      {id:'p3',name:'三等獎',desc:'',image:'',total:6},
+      {id:'p4',name:'幸運獎',desc:'',image:'',total:10}
     ];
   }
   S.drawn=S.drawn||{}; S.log=S.log||[]; S.sel=S.sel||S.prizes[0].id;
@@ -215,6 +223,7 @@ function render(){
     $('#gMeta').textContent=`已抽 ${base} / ${p.total}`+(extras?` · 補抽 ${extras}`:'')+(left?` · 仲有 ${left} 個`:' · 已完成');
     $('#gBar').style.width=Math.min(100,Math.round(base/p.total*100))+'%';
     $('#gDots').innerHTML=S.prizes.map(x=>`<b class="${x.id===p.id?'on':''}"></b>`).join('');
+    maybePushGift(p);
   }
 
   const h=$('#history');
@@ -307,23 +316,42 @@ function release(id){
 /* prizes */
 $('#btnPrizes').onclick=()=>{
   const box=$('#mbox');
+  box.style.maxWidth='520px';
   box.innerHTML=`<div style="font-weight:800;font-size:18px;color:var(--navy)">禮品資料</div>
-    <div class="small muted" style="margin:6px 0 10px">輸入禮品名稱同數量；抽獎時會扣減。</div>
-    <div id="pzRows"></div>
+    <div class="small muted" style="margin:6px 0 10px">每件禮品可以有名稱、描述同圖片（網址或上傳）。</div>
+    <div id="pzRows" style="max-height:55vh;overflow:auto"></div>
     <button class="btn ghost" id="pzAdd" style="width:100%;margin-top:6px">＋ 新增禮品</button>
-    <div class="row" style="margin-top:12px;border:0"><button class="btn ghost" id="pzCancel">取消</button><button class="btn gold" id="pzSave">儲存</button></div>`;
+    <div style="display:flex;gap:10px;margin-top:12px"><button class="btn ghost" id="pzCancel" style="flex:1">取消</button><button class="btn gold" id="pzSave" style="flex:1">儲存</button></div>`;
   const rows=$('#pzRows');
-  function addRow(name='',total=''){
+  function addRow(p){
+    p=p||{name:'',desc:'',image:'',total:1};
     const d=document.createElement('div');
-    d.style.cssText='display:flex;gap:8px;margin-bottom:8px';
-    d.innerHTML=`<input class="pzName" placeholder="禮品名稱" value="${String(name).replace(/"/g,'&quot;')}" style="flex:2">
-      <input class="pzTotal" type="number" min="1" placeholder="數量" value="${total}" style="flex:1">
-      <button class="btn bad" style="flex:0 0 auto;padding:8px 10px">✕</button>`;
-    d.querySelector('button').onclick=()=>d.remove();
-    rows.appendChild(d);
+    d.style.cssText='border:1px solid #e3e7f1;border-radius:12px;padding:10px;margin-bottom:10px;background:#fafbff';
+    d.innerHTML=`<div style="display:flex;gap:8px">
+        <input class="pzName" placeholder="禮品名稱（例：一等獎）" value="${String(p.name||'').replace(/"/g,'&quot;')}" style="flex:1">
+        <input class="pzTotal" type="number" min="1" placeholder="數量" value="${p.total||1}" style="width:84px">
+      </div>
+      <input class="pzDesc" placeholder="描述（例：$500 現金券）" value="${String(p.desc||'').replace(/"/g,'&quot;')}" style="margin-top:8px">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input class="pzImg" placeholder="圖片網址 https://…" value="${String(p.image||'').startsWith('data:')?'':String(p.image||'').replace(/"/g,'&quot;')}" style="flex:1">
+        <label class="btn ghost" style="padding:10px 12px;font-size:12.5px;white-space:nowrap;cursor:pointer">上傳圖
+          <input class="pzFile" type="file" accept="image/*" style="display:none">
+        </label>
+        <button class="btn bad" style="padding:10px 12px">✕</button>
+      </div>
+      <div class="pzPreview" style="margin-top:8px"></div>`;
+    const img=d.querySelector('.pzImg'), prev=d.querySelector('.pzPreview');
+    const showPrev=()=>{ const v=img.value.trim(); prev.innerHTML=v?`<img src="${v}" style="max-height:90px;border-radius:8px">`:''; };
+    img.oninput=showPrev;
+    d.querySelector('.pzFile').onchange=(e)=>{
+      const f=e.target.files[0]; if(!f) return;
+      if(f.size>1500000){ alert('圖片太大（上限 1.5MB）'); return; }
+      const fr=new FileReader(); fr.onload=()=>{ img.value=fr.result; showPrev(); }; fr.readAsDataURL(f);
+    };
+    d.querySelector('.btn.bad').onclick=()=>d.remove();
+    rows.appendChild(d); showPrev();
   }
-  S.prizes.forEach(p=>addRow(p.name,p.total));
-  if(!S.prizes.length) addRow();
+  (S.prizes.length?S.prizes:[{}]).forEach(addRow);
   $('#pzAdd').onclick=()=>addRow();
   $('#modal').classList.add('on');
   $('#pzCancel').onclick=()=>$('#modal').classList.remove('on');
@@ -331,10 +359,12 @@ $('#btnPrizes').onclick=()=>{
     const ps=[];
     $$('#pzRows > div').forEach((row,i)=>{
       const name=(row.querySelector('.pzName').value||'').trim();
+      const desc=(row.querySelector('.pzDesc').value||'').trim();
+      const image=(row.querySelector('.pzImg').value||'').trim();
       const total=Math.max(1,parseInt(row.querySelector('.pzTotal').value||'1',10)||1);
-      if(name) ps.push({id:'p'+(i+1),name,total});
+      if(name) ps.push({id:'p'+(i+1),name,desc,image,total});
     });
-    if(ps.length){ S.prizes=ps; if(!ps.find(p=>p.id===S.sel)) S.sel=ps[0].id; save(); render(); }
+    if(ps.length){ S.prizes=ps; if(!ps.find(p=>p.id===S.sel)) S.sel=ps[0].id; save(); lastGiftPush=null; render(); }
     $('#modal').classList.remove('on');
   };
 };
@@ -348,6 +378,8 @@ $('#btnCsv').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='bnfc-draw.csv'; a.click();
 };
+
+setInterval(()=>{ const p=prizeById(S.sel); if(p){ lastGiftPush=null; maybePushGift(p); } }, 15000);
 
 /* stage window */
 $('#btnStage').onclick=()=>window.open('stage.html','bnfc-stage','width=1280,height=800');
