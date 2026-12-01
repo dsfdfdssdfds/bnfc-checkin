@@ -43,6 +43,7 @@
   @keyframes p{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
   .flash{animation:f .9s cubic-bezier(.2,.8,.2,1)}
   @keyframes f{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+  .chTop{font-size:clamp(24px,2.8vw,42px);font-weight:800;color:var(--gold2);letter-spacing:8px;margin-bottom:6px;text-shadow:0 0 30px rgba(231,200,119,.35)}
   .resultZoom{animation:zoomInOut 1.15s ease-in-out 3;transform-origin:center}
   @keyframes zoomInOut{0%,100%{transform:scale(1)}45%{transform:scale(1.085)}}
 
@@ -234,7 +235,8 @@ function renderResult(rec){
 let lastId=null;
 function renderResult(rec,silent){
   last=rec;
-  $('#view').innerHTML=`<div class="resultZoom"><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="ch">${rec.c}</div><div class="pz">${rec.prize}</div>`+(rec.img?`<img src="${rec.img}" style="max-height:24vh;max-width:60vw;margin-top:18px;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);object-fit:contain">`:'')+(rec.desc?`<div class="ch" style="margin-top:8px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
+  $('#label').textContent='恭喜你！！';
+  $('#view').innerHTML=`<div class="resultZoom"><div class="chTop">${rec.c}</div><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="pz">${rec.prize}</div>`+(rec.img?`<img src="${rec.img}" style="max-height:24vh;max-width:60vw;margin-top:18px;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);object-fit:contain">`:'')+(rec.desc?`<div class="ch" style="margin-top:8px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
   if(!silent){ fanfare(); confetti(200); }
 }
 function loadState(){
