@@ -94,7 +94,7 @@ const KEY='bnfc_draw_v1';
 const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const TOPIC=ROOM;
 const seen=new Set();
-let SYNC_READY=false, SPIN_MIN=2400, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
+let SYNC_READY=false, SPIN_MIN=4000, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
 function seenBefore(id){
   if(!id) return false;
   if(seen.has(id)) return true;
@@ -152,12 +152,20 @@ function startSpin(prize, ms){
   clearTimeout(resultTimer); resultTimer=null;
   $('#view').innerHTML='<div class="chTop" id="spCh"></div><div class="no pulse" id="spNo"></div><div class="tb" id="spTb"></div><div class="pz">'+prize+'</div>';
   const no=document.getElementById('spNo'), tb=document.getElementById('spTb'), ch=document.getElementById('spCh');
-  spinTimer=setInterval(()=>{
-    const e=ENTRIES[Math.floor(Math.random()*ENTRIES.length)];
-    if(no) no.textContent=e.n;
-    if(tb) tb.textContent='枱 '+e.t;
-    if(ch) ch.textContent=e.c||'';
-  },100);
+  const T=Math.max(1200,(ms||SPIN_MIN));
+  const deltas=[];{let t=0;while(t<T){const p=t/T;const iv=55+405*Math.pow(p,2.6);t+=iv;deltas.push(iv);}}
+  let idx=0;
+  function tick(){
+    if(idx>=deltas.length) return;
+    if(ENTRIES.length){
+      const e=ENTRIES[Math.floor(Math.random()*ENTRIES.length)];
+      if(no) no.textContent=e.n;
+      if(tb) tb.textContent='枱 '+e.t;
+      if(ch) ch.textContent=e.c||'';
+    }
+    spinTimer=setTimeout(tick, deltas[idx++]);
+  }
+  tick();
   setTimeout(stopSpin, 12000);
 }
 function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); spinTimer=null; } }

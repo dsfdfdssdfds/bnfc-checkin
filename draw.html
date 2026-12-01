@@ -277,7 +277,7 @@ function drawOne(extra){
 
   const btn=$('#btnNext'), btnX=$('#btnExtra'); btn.disabled=true; if(btnX) btnX.disabled=true;
   const label=extra? p.name+'（補抽）' : p.name;
-  pushRemote({type:'spin', prize:label, ms:2400});
+  pushRemote({type:'spin', prize:label, ms:4000});
   const res=$('#lastResult');
   let done=false;
   function finish(){
@@ -291,14 +291,19 @@ function drawOne(extra){
     pushRemote({type:'result', rec}, true);
     btn.disabled=false; if(btnX) btnX.disabled=false; render();
   }
-  const start=Date.now();
-  const timer=setInterval(()=>{
+  const SPIN_MS=4000;
+  const deltas=[];{let t=0;while(t<SPIN_MS){const p=t/SPIN_MS;const iv=55+405*Math.pow(p,2.6);t+=iv;deltas.push(iv);}}
+  let timer=null, idx=0;
+  function tick(){
+    if(done) return;
     const e=pool[Math.floor(Math.random()*pool.length)];
-    res.innerHTML=`<div class="no anim">${e.n}</div><div class="tb">枱 ${e.t}</div><div class="pz">${label}</div>`;
+    res.innerHTML='<div class="no anim">'+e.n+'</div><div class="tb">枱 '+e.t+'</div><div class="pz">'+label+'</div>';
     if(ch) ch.postMessage({type:'rolling', entry:{t:e.t,n:e.n,c:e.c}, prize:label});
-    if(Date.now()-start>2400) finish();
-  },90);
-  const guard=setTimeout(finish, 6000);
+    if(idx>=deltas.length){ finish(); return; }
+    timer=setTimeout(tick, deltas[idx++]);
+  }
+  tick();
+  const guard=setTimeout(finish, 10000);
 }
 $('#btnNext').onclick=()=>{
   if(!announced){
