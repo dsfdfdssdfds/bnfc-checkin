@@ -55,6 +55,19 @@
   .tabs{display:flex;gap:6px;background:#eef1fa;border-radius:12px;padding:4px;margin-bottom:12px}
   .tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font:inherit;font-weight:700;color:#5b6480;cursor:pointer;font-size:14px}
   .tabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(20,30,70,.12)}
+  .carousel{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(135deg,#13205a,#1B2A6B 60%,#2a3d86);color:#fff;padding:22px 18px 18px;text-align:center;box-shadow:0 12px 30px rgba(16,26,68,.25)}
+  .carousel .gname{font-size:30px;font-weight:900;letter-spacing:1px}
+  .carousel .gmeta{font-size:13px;color:#c9d2f0;margin-top:6px}
+  .carousel .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin:14px auto 0;max-width:320px;overflow:hidden}
+  .carousel .bar i{display:block;height:100%;background:linear-gradient(90deg,#e3c45a,#C9A227);border-radius:99px;transition:width .4s}
+  .carousel .dots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+  .carousel .dots b{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28)}
+  .carousel .dots b.on{background:var(--gold);width:18px;border-radius:99px}
+  .slide{animation:slideIn .45s cubic-bezier(.2,.8,.2,1)}
+  @keyframes slideIn{0%{opacity:0;transform:translateX(60px)}100%{opacity:1;transform:none}}
+  .drawrow{display:flex;gap:10px;margin-top:12px}
+  .drawrow .btn{flex:0 0 34%}
+  .drawrow .drawbtn{flex:1;padding:18px;font-size:19px}
 </style>
 </head>
 <body>
@@ -93,9 +106,16 @@
       </div>
 
       <div class="card">
-        <div class="small muted" style="margin-bottom:8px">選擇獎品</div>
-        <div class="prizes" id="prizes"></div>
-        <button class="drawbtn" id="btnDraw">抽 獎</button>
+        <div class="carousel" id="carousel">
+          <div class="gname" id="gName">—</div>
+          <div class="gmeta" id="gMeta"></div>
+          <div class="bar"><i id="gBar" style="width:0%"></i></div>
+          <div class="dots" id="gDots"></div>
+        </div>
+        <div class="drawrow">
+          <button class="btn ghost" id="btnExtra">補抽</button>
+          <button class="drawbtn" id="btnNext">抽下一個</button>
+        </div>
         <button class="btn ghost" id="btnStage2" style="width:100%;margin-top:10px;padding:14px;font-size:15px">開啟大螢幕（投影用）</button>
       </div>
 
@@ -178,15 +198,18 @@ function render(){
   $('#kDrawn').textContent=Object.keys(S.drawn).length;
   $('#kPrizes').textContent=S.prizes.length;
 
-  const box=$('#prizes'); box.innerHTML='';
-  S.prizes.forEach(p=>{
-    const left=p.total-prizeUsed(p.id);
-    const b=document.createElement('button');
-    b.className='prize'+(S.sel===p.id?' on':'');
-    b.innerHTML=p.name+' <small>剩 '+Math.max(0,left)+'</small>';
-    b.onclick=()=>{ S.sel=p.id; save(); render(); };
-    box.appendChild(b);
-  });
+  // 禮品卡
+  const p=prizeById(S.sel) || S.prizes[0];
+  const used=p?prizeUsed(p.id):0;
+  const left=p?Math.max(0,p.total-used):0;
+  if(p){
+    const extras=S.log.filter(l=>l.prizeId===p.id&&l.extra).length;
+    const base=used-extras;
+    $('#gName').textContent=p.name;
+    $('#gMeta').textContent=`已抽 ${base} / ${p.total}`+(extras?` · 補抽 ${extras}`:'')+(left?` · 仲有 ${left} 個`:' · 已完成');
+    $('#gBar').style.width=Math.min(100,Math.round(base/p.total*100))+'%';
+    $('#gDots').innerHTML=S.prizes.map(x=>`<b class="${x.id===p.id?'on':''}"></b>`).join('');
+  }
 
   const h=$('#history');
   h.innerHTML = S.log.length? S.log.slice().reverse().map(l=>
@@ -210,32 +233,59 @@ $('#tabs').onclick=e=>{
   ['draw','win','gift'].forEach(t=>$('#pane-'+t).classList.toggle('hidden', t!==b.dataset.t));
 };
 
-$('#btnDraw').onclick=()=>{
+function drawOne(extra){
+  let p;
+  if(extra){
+    const lastRec=S.log[S.log.length-1];
+    p=lastRec?(prizeById(lastRec.prizeId)||prizeById(S.sel)):prizeById(S.sel);
+    if(p) S.sel=p.id;
+  } else {
+    p=prizeById(S.sel);
+  }
+  if(!p) return;
   const pool=remaining();
   if(!pool.length){ alert('已經抽完'); return; }
-  const p=prizeById(S.sel);
-  const left=p.total-prizeUsed(p.id);
-  if(left<=0){ alert(p.name+' 已抽完'); return; }
+  const used=prizeUsed(p.id);
+  if(!extra && used>=p.total){ nextGift(); return; }
 
-  const btn=$('#btnDraw'); btn.disabled=true;
+  const btn=$('#btnNext'), btnX=$('#btnExtra'); btn.disabled=true; if(btnX) btnX.disabled=true;
+  const label=extra? p.name+'（補抽）' : p.name;
   const res=$('#lastResult');
   let ticks=0;
   const timer=setInterval(()=>{
     const e=pool[Math.floor(Math.random()*pool.length)];
-    res.innerHTML=`<div class="no anim">${e.n}</div><div class="tb">枱 ${e.t}</div><div class="pz">${p.name}</div>`;
-    if(ch) ch.postMessage({type:'rolling', entry:{t:e.t,n:e.n,c:e.c}, prize:p.name});
+    res.innerHTML=`<div class="no anim">${e.n}</div><div class="tb">枱 ${e.t}</div><div class="pz">${label}</div>`;
+    if(ch) ch.postMessage({type:'rolling', entry:{t:e.t,n:e.n,c:e.c}, prize:label});
     ticks++;
     if(ticks>18){
       clearInterval(timer);
       const win=pool[Math.floor(Math.random()*pool.length)];
-      const rec={id:'l'+Date.now(), t:win.t, n:win.n, c:win.c, prize:p.name, prizeId:p.id, at:new Date().toISOString()};
+      const rec={id:'l'+Date.now(), t:win.t, n:win.n, c:win.c, prize:label, prizeId:p.id, extra:!!extra, at:new Date().toISOString()};
       S.drawn[eid(win)]=rec; S.log.push(rec); save();
-      res.innerHTML=`<div class="no">${win.n}</div><div class="tb">枱 ${win.t} · ${win.c}</div><div class="pz">${p.name}</div>`;
+      res.innerHTML=`<div class="no">${win.n}</div><div class="tb">枱 ${win.t} · ${win.c}</div><div class="pz">${label}</div>`;
       if(ch) ch.postMessage({type:'result', rec});
-      btn.disabled=false; render();
+      btn.disabled=false; if(btnX) btnX.disabled=false; render();
+      if(!extra && prizeUsed(p.id)>=p.total) setTimeout(()=>nextGift(), 1200);
     }
   },90);
-};
+}
+$('#btnNext').onclick=()=>drawOne(false);
+$('#btnExtra').onclick=()=>drawOne(true);
+
+function nextGift(){
+  if(!S.prizes.length) return;
+  const idx=S.prizes.findIndex(x=>x.id===S.sel);
+  for(let k=1;k<=S.prizes.length;k++){
+    const cand=S.prizes[(idx+k)%S.prizes.length];
+    if(prizeUsed(cand.id)<cand.total){ S.sel=cand.id; save(); render(); animateGift(); return; }
+  }
+  // all full
+  render();
+}
+function animateGift(){
+  const el=$('#carousel'); if(!el) return;
+  el.classList.remove('slide'); void el.offsetWidth; el.classList.add('slide');
+}
 
 function release(id){
   const i=S.log.findIndex(l=>l.id===id); if(i<0) return;
