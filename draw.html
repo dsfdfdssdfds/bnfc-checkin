@@ -52,6 +52,9 @@
   .dots i{width:12px;height:12px;border-radius:50%;background:#dfe4f2}
   .dots i.on{background:var(--navy)}
   .hidden{display:none!important}
+  .tabs{display:flex;gap:6px;background:#eef1fa;border-radius:12px;padding:4px;margin-bottom:12px}
+  .tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font:inherit;font-weight:700;color:#5b6480;cursor:pointer;font-size:14px}
+  .tabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(20,30,70,.12)}
 </style>
 </head>
 <body>
@@ -76,31 +79,50 @@
   </section>
 
   <section id="app" class="hidden">
-    <div class="kpis">
-      <div class="kpi"><b id="kPool">0</b><span>剩餘</span></div>
-      <div class="kpi"><b id="kDrawn">0</b><span>已抽</span></div>
-      <div class="kpi"><b id="kPrizes">0</b><span>獎品數</span></div>
+    <div class="tabs" id="tabs">
+      <button data-t="draw" class="on">抽獎</button>
+      <button data-t="win">中獎名單</button>
+      <button data-t="gift">禮品</button>
     </div>
 
-    <div class="card">
-      <div class="small muted" style="margin-bottom:8px">選擇獎品</div>
-      <div class="prizes" id="prizes"></div>
-      <button class="drawbtn" id="btnDraw">抽 獎</button>
-      <button class="btn ghost" id="btnStage2" style="width:100%;margin-top:10px;padding:14px;font-size:15px">開啟大螢幕（投影用）</button>
-    </div>
-
-    <div class="card">
-      <div class="small muted" style="margin-bottom:8px">結果</div>
-      <div class="result" id="lastResult"><div class="muted">未有結果</div></div>
-    </div>
-
-    <div class="card">
-      <div class="row" style="border:0;padding:0 0 8px">
-        <div style="font-weight:700">抽獎紀錄</div>
-        <div><button class="btn ghost" id="btnPrizes" style="padding:6px 10px;font-size:12.5px">設定獎品</button>
-        <button class="btn ghost" id="btnCsv" style="padding:6px 10px;font-size:12.5px">匯出 CSV</button></div>
+    <div id="pane-draw">
+      <div class="kpis">
+        <div class="kpi"><b id="kPool">0</b><span>剩餘</span></div>
+        <div class="kpi"><b id="kDrawn">0</b><span>已抽</span></div>
+        <div class="kpi"><b id="kPrizes">0</b><span>獎品數</span></div>
       </div>
-      <div id="history"></div>
+
+      <div class="card">
+        <div class="small muted" style="margin-bottom:8px">選擇獎品</div>
+        <div class="prizes" id="prizes"></div>
+        <button class="drawbtn" id="btnDraw">抽 獎</button>
+        <button class="btn ghost" id="btnStage2" style="width:100%;margin-top:10px;padding:14px;font-size:15px">開啟大螢幕（投影用）</button>
+      </div>
+
+      <div class="card">
+        <div class="small muted" style="margin-bottom:8px">最新結果</div>
+        <div class="result" id="lastResult"><div class="muted">未有結果</div></div>
+      </div>
+    </div>
+
+    <div id="pane-win" class="hidden">
+      <div class="card">
+        <div class="row" style="border:0;padding:0 0 6px">
+          <div style="font-weight:700">中獎名單 <span class="small muted" id="winCount"></span></div>
+          <button class="btn ghost" id="btnCsv" style="padding:6px 10px;font-size:12.5px">匯出 CSV</button>
+        </div>
+        <div id="history"></div>
+      </div>
+    </div>
+
+    <div id="pane-gift" class="hidden">
+      <div class="card">
+        <div class="row" style="border:0;padding:0 0 6px">
+          <div style="font-weight:700">禮品資料</div>
+          <button class="btn ghost" id="btnPrizes" style="padding:6px 10px;font-size:12.5px">編輯</button>
+        </div>
+        <div id="giftList"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -167,12 +189,26 @@ function render(){
   });
 
   const h=$('#history');
-  h.innerHTML = S.log.length? S.log.slice().reverse().slice(0,30).map(l=>
+  h.innerHTML = S.log.length? S.log.slice().reverse().map(l=>
     `<div class="row"><div><b>枱 ${l.t} · ${l.n} 號</b> <span class="muted">${l.c}</span> <span class="tag">${l.prize}</span></div>
-     <div class="row" style="gap:6px;border:0;padding:0"><span class="small muted">${HK(l.at)}</span><button class="btn bad" data-rel="${l.id}" style="padding:5px 9px;font-size:12px">放回</button></div></div>`
+     <div style="display:flex;gap:6px;align-items:center"><span class="small muted">${new Date(l.at).toLocaleString('zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</span><button class="btn bad" data-rel="${l.id}" style="padding:5px 9px;font-size:12px">放回</button></div></div>`
   ).join('') : '<div class="small muted">未有紀錄</div>';
   $$('[data-rel]',h).forEach(b=>b.onclick=()=>release(b.dataset.rel));
+  const wc=$('#winCount'); if(wc) wc.textContent = S.log.length? '（'+S.log.length+'）' : '';
+
+  const gl=$('#giftList');
+  if(gl) gl.innerHTML = S.prizes.length? S.prizes.map(p=>{
+    const used=prizeUsed(p.id);
+    return `<div class="row"><div><b>${p.name}</b></div><div class="small muted">共 ${p.total} · 已抽 ${used} · 剩 ${Math.max(0,p.total-used)}</div></div>`;
+  }).join('') : '<div class="small muted">未有禮品，按「編輯」加入</div>';
 }
+
+/* tabs */
+$('#tabs').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  $$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['draw','win','gift'].forEach(t=>$('#pane-'+t).classList.toggle('hidden', t!==b.dataset.t));
+};
 
 $('#btnDraw').onclick=()=>{
   const pool=remaining();
