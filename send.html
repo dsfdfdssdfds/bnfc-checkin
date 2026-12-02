@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>BNFC ?潮?游</title>
+<title>BNFC 發送入場券</title>
 <style>
   :root{--g:#12332A;--gold:#B8934A;--cream:#FBF7EC;--ink:#1b2233;--muted:#6b7390;--line:#e6e1d2}
   *{box-sizing:border-box}
@@ -42,23 +42,24 @@
 </head>
 <body>
 <header>
-  <div class="t">BNFC 12 ?典僑?捎 繚 ?潮?游</div>
-  <div class="s" id="hstat">頛銝凌?/div>
+  <div class="t">BNFC 12 周年晚宴 · 發送入場券</div>
+  <div class="s" id="hstat">載入中…</div>
 </header>
 
 <div class="wrap">
   <div class="card">
-    <label>閮?抒?????嚗銝甈∴?銋?????舫?券?</label>
-    <input type="text" id="time" value="?? 6:30 ?剖?繚 7:30 ?亙葉">
+    <label>訊息內的聚會時間（改一次，之後所有訊息都用這個）</label>
+    <input type="text" id="time" value="晚上 6:30 恭候 · 7:30 入席">
   </div>
 
-  <div class="search"><input type="text" id="q" placeholder="??憪??????梯???></div>
+  <div class="search"><input type="text" id="q" placeholder="搜尋姓名、分會或枱號…"></div>
   <div class="stats" id="stats"></div>
   <div id="list"></div>
   <p class="note">
-    ?餅??hatsApp ?潮??? WhatsApp 銝血‵憟質??荔??餈蝯∩犖撠勗???br>
-    ?颱??犖??撘萇巨嚗??舀???雿Ｗ?憟巨??鋆⊿瘥撐蟡券?臭誑??函?蕪?撅祆???br>
-    ?駁??潘??末銝甈⊿?蝢斤??璇??臭蕪撟曄鈭綽?隞亙?鋡?WhatsApp ?嗆翰?潦?  </p>
+    ・按「WhatsApp 發送」會開啟 WhatsApp 並填好訊息，揀返聯絡人就得。<br>
+    ・一個人有多張票：訊息會附上佢嘅套票頁，裡面每張票都可以「單獨發送」俾所屬會友。<br>
+    ・逐位發，唔好一次過群發同一條訊息俾幾百人，以免被 WhatsApp 當濫發。
+  </p>
 </div>
 
 <script>
@@ -82,23 +83,23 @@
     var m = {};
     rows.forEach(function(r){ m[r.t] = (m[r.t]||0) + 1; });
     return Object.keys(m).sort(function(a,b){ return a.localeCompare(b,"zh-HK",{numeric:true}); })
-      .map(function(t){ return "??" + t + (m[t]>1 ? "嚗? + m[t] + " 雿?" : ""); }).join("??);
+      .map(function(t){ return "枱 " + t + (m[t]>1 ? "（" + m[t] + " 位）" : ""); }).join("、");
   }
 
   function message(name, rows, h){
     var n = rows.length;
     var link = n > 1 ? setUrl(h) : ticketUrl(rows[0].k);
-    var seatNote = n === 1 ? ("??" + rows[0].t + " 繚 摨找? " + rows[0].s + " ??) : ("??" + n + " 撘蛛?" + tableList(rows));
-    return name + " 雿末嚗n\n" +
-      "BNFC ??頛? 12 ?典僑?嗥??捎\n" +
-      "?交?嚗?026 撟?12 ??4 ?伐?鈭?\n" +
-      "??嚗? + (timeEl.value.trim() || "敺?") + "\n" +
-      "?圈?嚗蔗蝳?摰湛?鈭祉?撱? 1 ??3/F嚗n\n" +
-      "雿??亙?? + (n>1 ? "嚗? + n + " 撘蛛?" : "") + "嚗? + seatNote + "\n" +
+    var seatNote = n === 1 ? ("枱 " + rows[0].t + " · 座位 " + rows[0].s + " 號") : ("共 " + n + " 張：" + tableList(rows));
+    return name + " 你好！\n\n" +
+      "BNFC 閃爍輝煌 12 周年慶祝晚宴\n" +
+      "日期：2026 年 12 月 4 日（五）\n" +
+      "時間：" + (timeEl.value.trim() || "待定") + "\n" +
+      "地點：彩福皇宴（京瑞廣場 1 期 3/F）\n\n" +
+      "你嘅入場券" + (n>1 ? "（" + n + " 張）" : "") + "：" + seatNote + "\n" +
       link + "\n\n" +
-      "?亙?蝷?QR 蝣潘?撌乩?鈭箏???Ⅱ隤n" +
-      (n>1 ? "憒銝剜???隞??箏葉嚗隞亙?亙?賊???函??頧靽曆耦?n" : "") +
-      "\n?唳?閬?\nBNFC 擐葛憌脤??舐?";
+      "入場時出示 QR 碼，工作人員會掃描確認。\n" +
+      (n>1 ? "如其中有會友代為出席，可以喺入場券頁按「單獨發送」，轉發俾佢。\n" : "") +
+      "\n到時見！\nBNFC 香港飲食聯盟";
   }
 
   function share(text){
@@ -114,7 +115,7 @@
       return { h: h, name: rs[0].n, chapter: rs[0].c, rows: rs };
     }).sort(function(a,b){ return a.name.localeCompare(b.name, "zh-HK"); });
 
-    hstat.textContent = "??" + rows.length + " 撘萄?游 繚 " + holders.length + " 雿??犖";
+    hstat.textContent = "共 " + rows.length + " 張入場券 · " + holders.length + " 位持有人";
 
     function render(filter){
       var f = (filter||"").trim().toLowerCase();
@@ -124,20 +125,20 @@
         if (String(x.chapter).toLowerCase().indexOf(f) >= 0) return true;
         return x.rows.some(function(r){ return String(r.t) === f; });
       });
-      statsEl.textContent = "憿舐內 " + shown.length + " 雿?繚 ??" + shown.reduce(function(n,x){ return n + x.rows.length; }, 0) + " 撘?;
-      if (!shown.length){ listEl.innerHTML = '<div class="empty">?萄???/div>'; return; }
+      statsEl.textContent = "顯示 " + shown.length + " 位 · 共 " + shown.reduce(function(n,x){ return n + x.rows.length; }, 0) + " 張";
+      if (!shown.length){ listEl.innerHTML = '<div class="empty">搵唔到</div>'; return; }
       listEl.innerHTML = shown.map(function(x){
         var sub = x.rows.map(function(r){
-          return '<div class="tk"><div class="k">??<b>' + esc(r.t) + '</b> 繚 摨找? <b>' + esc(r.s) + '</b> <span style="color:#8b93aa">' + esc(r.k) + '</span></div>' +
-            '<button class="mini wa" data-t="' + esc(r.k) + '">?桃?潮?/button></div>';
+          return '<div class="tk"><div class="k">枱 <b>' + esc(r.t) + '</b> · 座位 <b>' + esc(r.s) + '</b> <span style="color:#8b93aa">' + esc(r.k) + '</span></div>' +
+            '<button class="mini wa" data-t="' + esc(r.k) + '">單獨發送</button></div>';
         }).join("");
         return '<div class="row" data-h="' + esc(x.h) + '">' +
-          '<div class="head"><div class="nm"><b>' + esc(x.name) + '</b><span>' + esc(x.chapter) + ' 繚 ' + esc(tableList(x.rows)) + '</span></div>' +
-          '<div class="badge">' + x.rows.length + ' 撘?/div></div>' +
+          '<div class="head"><div class="nm"><b>' + esc(x.name) + '</b><span>' + esc(x.chapter) + ' · ' + esc(tableList(x.rows)) + '</span></div>' +
+          '<div class="badge">' + x.rows.length + ' 張</div></div>' +
           '<div class="acts">' +
-            '<button class="btn wa" data-act="wa">WhatsApp ?潮?/button>' +
-            '<button class="btn" data-act="copy">銴ˊ閮</button>' +
-            '<button class="btn" data-act="open">憟巨??/button>' +
+            '<button class="btn wa" data-act="wa">WhatsApp 發送</button>' +
+            '<button class="btn" data-act="copy">複製訊息</button>' +
+            '<button class="btn" data-act="open">套票頁</button>' +
           '</div>' +
           '<div class="sub">' + sub + '</div>' +
         '</div>';
@@ -152,14 +153,14 @@
         el.querySelector('[data-act="copy"]').onclick = function(){
           var b = this;
           var txt = message(x.name, x.rows, x.h);
-          navigator.clipboard.writeText(txt).then(function(){ b.textContent = "撌脰?鋆?; setTimeout(function(){ b.textContent = "銴ˊ閮"; }, 1500); });
+          navigator.clipboard.writeText(txt).then(function(){ b.textContent = "已複製"; setTimeout(function(){ b.textContent = "複製訊息"; }, 1500); });
         };
         el.querySelector('[data-act="open"]').onclick = function(){ window.open(setUrl(x.h), "_blank"); };
         el.querySelectorAll(".mini").forEach(function(b){
           b.onclick = function(){
             var r = x.rows.filter(function(y){ return y.k === b.dataset.t; })[0];
             if (!r) return;
-            share("BNFC 12 ?典僑?捎?亙?稞n" + x.name + "嚚 " + r.t + " 繚 摨找? " + r.s + " ??" + r.c + "嚗n" + ticketUrl(r.k));
+            share("BNFC 12 周年晚宴入場券\n" + x.name + "｜枱 " + r.t + " · 座位 " + r.s + " 號（" + r.c + "）\n" + ticketUrl(r.k));
           };
         });
       });
@@ -167,7 +168,7 @@
 
     render("");
     qEl.addEventListener("input", function(){ render(qEl.value); });
-  }).catch(function(){ hstat.textContent = "頛憭望?嚗???渡?"; });
+  }).catch(function(){ hstat.textContent = "載入失敗，請重新整理"; });
 })();
 </script>
 </body>
