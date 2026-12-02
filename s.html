@@ -16,8 +16,8 @@
   .top .meta{font-size:13px;color:#dfe8e3}
   .note{background:#fff;border:1px solid #e5ddc6;border-radius:12px;padding:11px 13px;font-size:12.5px;color:#4d5a54;line-height:1.7;margin:12px 0}
   .t{background:var(--cream);border:1.5px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:12px;display:flex;gap:12px;align-items:center}
-  .t .q{width:104px;flex:0 0 104px;background:#fff;border:1px solid #e7dfc8;border-radius:10px;padding:6px}
-  .t .q svg{width:100%;height:auto;display:block}
+  .t .q{width:116px;flex:0 0 116px;background:#fff;border:1px solid #e7dfc8;border-radius:10px;padding:4px}
+  .t .q svg,.t .q img{width:100%;height:auto;display:block;border-radius:7px}
   .t .info{flex:1;min-width:0}
   .t .seat{font-size:26px;font-weight:800;color:var(--g);line-height:1.1}
   .t .seat small{font-size:12px;font-weight:600;color:var(--muted);margin-right:4px}
@@ -54,9 +54,10 @@
 
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); }
   function url(k){ return "https://checkin.bnfc.hk/t/" + k; }
-  function qrSvg(k){
-    try { var q = qrcode(0, "M"); q.addData(url(k)); q.make(); return q.createSvgTag({cellSize:4,margin:0,scalable:true}); }
-    catch(e){ return ""; }
+  var IMG = "https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-tickets/";
+  function thumb(k){
+    var src = IMG + encodeURIComponent(k) + ".jpg";
+    return '<a href="' + src + '" target="_blank" rel="noopener"><img loading="lazy" src="' + src + '" alt="入場券"></a>';
   }
   function msg(g){
     return "BNFC 12 周年晚宴入場券\n枱 " + g.t + " · 座位 " + g.s + " 號（分會 " + g.c + "）\n" + url(g.k);
@@ -72,7 +73,7 @@
     document.getElementById("foot").style.display = "block";
     list.innerHTML = rows.map(function(g,i){
       return '<div class="t">' +
-        '<div class="q">' + qrSvg(g.k) + '</div>' +
+        '<div class="q">' + thumb(g.k) + '</div>' +
         '<div class="info">' +
           '<div class="seat"><small>枱</small>' + esc(g.t) + ' <small style="margin-left:8px">座位</small>' + esc(g.s) + '</div>' +
           '<div class="ch">' + esc(g.c) + ' · 入場碼 ' + esc(g.k) + '</div>' +

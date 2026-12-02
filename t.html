@@ -11,6 +11,8 @@
   body{margin:0;background:#efeade;color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;padding:14px}
   .wrap{max-width:430px;margin:0 auto}
   .ticket{background:var(--cream);border:2px solid var(--gold);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.10)}
+  .ticket.imgonly{background:transparent;border:0;box-shadow:none}
+  .tkimg{width:100%;display:block;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
   .hd{background:var(--g);color:#fff;text-align:center;padding:16px 14px 14px}
   .hd .org{color:#E7C877;font-size:12.5px;letter-spacing:2px}
   .hd h1{margin:6px 0 6px;font-size:23px;letter-spacing:1px;font-weight:800}
@@ -53,13 +55,27 @@
 
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); }
 
+  var IMG = "https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-tickets/";
+
   function render(g){
+    var src = IMG + encodeURIComponent(g.k) + ".jpg";
+    ticket.className = "ticket imgonly";
+    ticket.innerHTML = '<img class="tkimg" src="' + src + '" alt="BNFC 12 周年晚宴入場券">';
+    var img = ticket.querySelector("img");
+    if (img) img.onerror = function(){ renderCard(g); };
+    document.getElementById("btns").style.display = "flex";
+    document.getElementById("hint").style.display = "block";
+    document.title = "入場券 · 枱" + g.t + " · " + g.s + "號";
+  }
+
+  function renderCard(g){
     var qrHtml = "";
     try {
       var qr = qrcode(0, "M");
       qr.addData(api); qr.make();
       qrHtml = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
     } catch (e) { qrHtml = '<div style="font-size:12px;color:#888">QR 未能顯示，請用連結入場</div>'; }
+    ticket.className = "ticket";
     ticket.innerHTML =
       '<div class="hd"><div class="org">BNFC 香港飲食聯盟</div>' +
       '<h1>閃爍輝煌 12 周年慶祝晚宴</h1>' +
@@ -72,9 +88,6 @@
       '<div class="code">入場碼 ' + esc(g.k) + '</div>' +
       '<div class="foot">入場時請出示此 QR 碼<br>工作人員會掃描確認</div>' +
       '</div>';
-    document.getElementById("btns").style.display = "flex";
-    document.getElementById("hint").style.display = "block";
-    document.title = "入場券 · 枱" + g.t + " · " + g.s + "號";
   }
 
   function notfound(msg){
