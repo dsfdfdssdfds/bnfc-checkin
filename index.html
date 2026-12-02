@@ -280,8 +280,8 @@
     <section id="viewPin" class="hidden">
       <div class="backrow"><button class="linkbtn" id="btnBackHome">← 返回掃描</button></div>
       <div class="card" style="text-align:center">
-        <div class="small muted">管理專用</div>
-        <div style="font-size:19px;font-weight:800;color:var(--navy);margin-top:2px">輸入 4 位 PIN</div>
+        <div class="small muted" id="pinSub">管理專用</div>
+        <div id="pinTitle" style="font-size:19px;font-weight:800;color:var(--navy);margin-top:2px">輸入 4 位 PIN</div>
         <div class="dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
         <div id="pinErr" class="small" style="color:var(--bad);height:18px"></div>
         <div class="pinpad" id="pinPad">
@@ -10566,6 +10566,17 @@ function renderAdmin(){
   $('#recent').innerHTML = rec.length? rec.map(l=>`<div class="row"><div><b>${esc(T[l.table]?T[l.table].label:'枱 '+l.table)}</b> <span class="muted">座 ${esc(l.seat)} · ${esc(l.chapter)}</span></div><div class="muted">${HK(l.at)}</div></div>`).join('') : '<div class="small muted">仲未有人簽到</div>';
 }
 
+/* ---- 進入頁面 PIN（工作人員閘）---- */
+const GATE_KEY='bnfc_gate_v1';
+let gate=true;
+try{ gate = sessionStorage.getItem(GATE_KEY)!=='1'; }catch(e){}
+function setPinMode(mode){
+  const sub=$('#pinSub'), title=$('#pinTitle'), back=$('#btnBackHome');
+  if(mode==='gate'){ if(sub) sub.textContent='工作人員專用'; if(title) title.textContent='請輸入 4 位 PIN'; if(back) back.style.display='none'; }
+  else { if(sub) sub.textContent='管理員專用'; if(title) title.textContent='輸入 4 位 PIN'; if(back) back.style.display=''; }
+}
+function openGate(){ gate=true; setPinMode('gate'); pin=''; renderDots(); $('#pinErr').textContent=''; show('viewPin'); }
+function openAdminPin(){ gate=false; setPinMode('admin'); pin=''; renderDots(); $('#pinErr').textContent=''; show('viewPin'); }
 /* ---- PIN ---- */
 let pin='';
 function renderDots(){ $$('#pinDots i').forEach((d,i)=>d.classList.toggle('on', i<pin.length)); }
@@ -10577,7 +10588,11 @@ $('#pinPad').addEventListener('click', e=>{
   else if(pin.length<4) pin+=k;
   renderDots();
   if(pin.length===4){
-    if(pin==='1234'){ S.staff=true; save(); pin=''; renderDots(); $('#pinErr').textContent=''; renderAdmin(); show('viewAdmin'); }
+    if(pin==='1234'){
+      pin=''; renderDots(); $('#pinErr').textContent='';
+      if(gate){ gate=false; try{ sessionStorage.setItem(GATE_KEY,'1'); }catch(e){} setPinMode('admin'); show('viewHome'); }
+      else { S.staff=true; save(); renderAdmin(); show('viewAdmin'); }
+    }
     else { $('#pinErr').textContent='PIN 不正確'; pin=''; renderDots(); }
   }
 });
@@ -10770,7 +10785,7 @@ $('#btnReset').onclick=()=>{
   S.logs=[]; save(); renderMini(); renderAdmin(); updateCamCount();
   toast('已重設：0 / '+S.guests.length);
 };
-$('#btnAdmin').onclick=()=>{ if(S.staff){ renderAdmin(); show('viewAdmin'); } else { pin=''; renderDots(); $('#pinErr').textContent=''; show('viewPin'); } };
+$('#btnAdmin').onclick=()=>{ if(S.staff){ renderAdmin(); show('viewAdmin'); } else { openAdminPin(); } };
 $('#btnBackHome').onclick=()=>show('viewHome');
 $('#btnTables').onclick=()=>{ renderTables(curHall); show('viewTables'); };
 $('#btnBackHome2').onclick=()=>show('viewHome');
@@ -10800,6 +10815,8 @@ function findByTableSeat(raw){
   const table=m[1], seat=String(Number(m[2]));
   return S.guests.find(g=>String(g.table).toUpperCase()===table && String(Number(g.seat))===seat) || null;
 }
+
+if(gate) openGate();
 
 renderMini();
 })();
