@@ -1,11 +1,15 @@
 /* Render 靜態網站建置時執行（可重複執行，不會重複加）：
- * 1) 把頁面內部狀態暴露成 window.__bnfc
- * 2) 首頁末尾加入 <script src="/sync.js" defer></script>
+ * 1) 首頁注入 window.__bnfc 與 sync.js（多機報到同步）
+ * 2) 依 guests.json 產生 /t/<入場碼>/ 與 /s/<持有人>/ 的靜態頁，
+ *    另加 /send/ 入口，令短連結唔需要伺服器路由。
  */
 const fs = require("fs");
 const path = require("path");
 
-const file = path.join(process.cwd(), "index.html");
+const root = process.cwd();
+
+/* ---------- 1. 首頁注入 ---------- */
+const file = path.join(root, "index.html");
 let html = fs.readFileSync(file, "utf8");
 const before = html;
 
@@ -32,4 +36,41 @@ if (html !== before) {
   console.log("index.html patched (" + (html.length - before.length) + " bytes added)");
 } else {
   console.log("index.html already patched");
+}
+
+/* ---------- 2. 產生 /t/ 與 /s/ 短連結頁 ---------- */
+try {
+  const data = JSON.parse(fs.readFileSync(path.join(root, "guests.json"), "utf8"));
+  const guests = data.guests || [];
+  const tPage = fs.readFileSync(path.join(root, "t.html"), "utf8");
+  const sPage = fs.readFileSync(path.join(root, "s.html"), "utf8");
+
+  let tCount = 0, sCount = 0;
+  const seen = {};
+
+  for (const g of guests) {
+    if (!g.k) continue;
+    const dir = path.join(root, "t", String(g.k));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "index.html"), tPage);
+    tCount++;
+
+    const h = String(g.h || "");
+    if (h && !seen[h]) {
+      seen[h] = 1;
+      const hd = path.join(root, "s", h);
+      fs.mkdirSync(hd, { recursive: true });
+      fs.writeFileSync(path.join(hd, "index.html"), sPage);
+      sCount++;
+    }
+  }
+
+  const sendDir = path.join(root, "send");
+  fs.mkdirSync(sendDir, { recursive: true });
+  fs.writeFileSync(path.join(sendDir, "index.html"), fs.readFileSync(path.join(root, "send.html")));
+
+  console.log("ticket pages: " + tCount + " · holder pages: " + sCount + " · send page ready");
+} catch (e) {
+  console.error("ticket page generation failed: " + e.message);
+  process.exit(1);
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>BNFC 入場券</title>
+<title>BNFC ?亙??/title>
 <style>
   :root{--g:#12332A;--gold:#B8934A;--cream:#FBF7EC;--ink:#1b2233;--muted:#6b7390}
   *{box-sizing:border-box}
@@ -35,12 +35,12 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="ticket" id="ticket"><div class="body"><div class="err">載入中…</div></div></div>
+  <div class="ticket" id="ticket"><div class="body"><div class="err">頛銝凌?/div></div></div>
   <div class="btns" id="btns" style="display:none">
-    <button class="btn main" id="btnShare">用 WhatsApp 轉發</button>
-    <button class="btn" id="btnCopy">複製連結</button>
+    <button class="btn main" id="btnShare">??WhatsApp 頧</button>
+    <button class="btn" id="btnCopy">銴ˊ???</button>
   </div>
-  <div class="hint" id="hint" style="display:none">建議先截圖保存；入場時出示 QR 碼即可，現場無需上網。</div>
+  <div class="hint" id="hint" style="display:none">撱箄降???摮??亙?蝷?QR 蝣澆?荔??曉?⊿?銝雯??/div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
@@ -59,29 +59,29 @@
       var qr = qrcode(0, "M");
       qr.addData(api); qr.make();
       qrHtml = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
-    } catch (e) { qrHtml = '<div style="font-size:12px;color:#888">QR 未能顯示，請用連結入場</div>'; }
+    } catch (e) { qrHtml = '<div style="font-size:12px;color:#888">QR ?芾憿舐內嚗??券???亙</div>'; }
     ticket.innerHTML =
-      '<div class="hd"><div class="org">BNFC 香港飲食聯盟</div>' +
-      '<h1>閃爍輝煌 12 周年慶祝晚宴</h1>' +
-      '<div class="when">2026 年 12 月 4 日（五）· 彩福皇宴（京瑞廣場 1 期 3/F）</div></div>' +
+      '<div class="hd"><div class="org">BNFC 擐葛憌脤??舐?</div>' +
+      '<h1>??頛? 12 ?典僑?嗥??捎</h1>' +
+      '<div class="when">2026 撟?12 ??4 ?伐?鈭?繚 敶拍??捎嚗漪?誨??1 ??3/F嚗?/div></div>' +
       '<div class="body">' +
-      '<div class="chap"><span>分會 ' + esc(String(g.c).toUpperCase()) + '</span></div>' +
-      '<div class="grid"><div class="box"><div class="lb">TABLE 枱號</div><div class="num">' + esc(g.t) + '</div></div>' +
-      '<div class="box"><div class="lb">SEAT 座位</div><div class="num">' + esc(g.s) + '</div></div></div>' +
+      '<div class="chap"><span>?? ' + esc(String(g.c).toUpperCase()) + '</span></div>' +
+      '<div class="grid"><div class="box"><div class="lb">TABLE ?梯?</div><div class="num">' + esc(g.t) + '</div></div>' +
+      '<div class="box"><div class="lb">SEAT 摨找?</div><div class="num">' + esc(g.s) + '</div></div></div>' +
       '<div class="qr">' + qrHtml + '</div>' +
-      '<div class="code">入場碼 ' + esc(g.k) + '</div>' +
-      '<div class="foot">入場時請出示此 QR 碼<br>工作人員會掃描確認</div>' +
+      '<div class="code">?亙蝣?' + esc(g.k) + '</div>' +
+      '<div class="foot">?亙???箇內甇?QR 蝣?br>撌乩?鈭箏???Ⅱ隤?/div>' +
       '</div>';
     document.getElementById("btns").style.display = "flex";
     document.getElementById("hint").style.display = "block";
-    document.title = "入場券 · 枱" + g.t + " · " + g.s + "號";
+    document.title = "?亙??繚 ?? + g.t + " 繚 " + g.s + "??;
   }
 
   function notfound(msg){
-    ticket.innerHTML = '<div class="body"><div class="err">' + esc(msg || "查無此票") + '</div></div>';
+    ticket.innerHTML = '<div class="body"><div class="err">' + esc(msg || "?亦甇斤巨") + '</div></div>';
   }
 
-  var text = function(g){ return "BNFC 12 周年晚宴入場券\n枱 " + g.t + " · 座位 " + g.s + " 號（分會 " + g.c + "）\n" + api; };
+  var text = function(g){ return "BNFC 12 ?典僑?捎?亙?稞n??" + g.t + " 繚 摨找? " + g.s + " ???? " + g.c + "嚗n" + api; };
 
   document.getElementById("btnShare").onclick = function(){
     var g = window.__g; if (!g) return;
@@ -89,15 +89,15 @@
   };
   document.getElementById("btnCopy").onclick = function(){
     var b = this;
-    navigator.clipboard.writeText(api).then(function(){ b.textContent = "已複製"; setTimeout(function(){ b.textContent = "複製連結"; }, 1500); });
+    navigator.clipboard.writeText(api).then(function(){ b.textContent = "撌脰?鋆?; setTimeout(function(){ b.textContent = "銴ˊ???"; }, 1500); });
   };
 
-  fetch("guests.json", { cache: "no-store" }).then(function(r){ return r.json(); }).then(function(d){
+  fetch("/guests.json", { cache: "no-store" }).then(function(r){ return r.json(); }).then(function(d){
     var g = (d.guests || []).filter(function(x){ return x.k === token; })[0];
-    if (!g) return notfound("查無此票，請確認連結是否正確");
+    if (!g) return notfound("?亦甇斤巨嚗?蝣箄?????臬甇?Ⅱ");
     window.__g = g;
     render(g);
-  }).catch(function(){ notfound("載入失敗，請檢查網絡"); });
+  }).catch(function(){ notfound("頛憭望?嚗?瑼Ｘ蝬脩窗"); });
 })();
 </script>
 </body>
