@@ -340,6 +340,12 @@
       </div>
 
       <div class="card" style="margin-top:14px">
+        <h3 style="margin:0 0 6px;font-size:14px">VIP 枱自動簽到</h3>
+        <div class="small muted" style="margin-bottom:8px">12 月 4 日晚上 7:00 後，VIP 1／VIP 2 仍未簽到的座位會自動標為已報到（只做一次）。想即刻做亦可按下面。</div>
+        <div class="small muted" id="vipAutoState" style="margin-bottom:8px"></div>
+        <button class="btn" id="btnVipAuto" style="width:100%">現在把 VIP 1／VIP 2 未到的簽到</button>
+      </div>
+      <div class="card" style="margin-top:14px">
         <h3 style="margin:0 0 6px;font-size:14px">重設</h3>
         <div class="small muted" style="margin-bottom:8px">試完機想把所有報到紀錄歸零，按一下即可。賓客名單同 QR 碼唔會受影響。</div>
         <button class="btn" id="btnReset" style="width:100%;background:#fff;color:#b42318;border:1.5px solid #f0b7b7">重設所有報到紀錄</button>
@@ -10584,6 +10590,40 @@ function renderAdmin(){
   $('#recent').innerHTML = rec.length? rec.map(l=>`<div class="row"><div><b>${esc(T[l.table]?T[l.table].label:'枱 '+l.table)}</b> <span class="muted">座 ${esc(l.seat)} · ${esc(l.chapter)}</span></div><div class="muted">${HK(l.at)}</div></div>`).join('') : '<div class="small muted">仲未有人簽到</div>';
 }
 
+/* ---- VIP 自動簽到 ---- */
+const VIP_AUTO_KEY = 'bnfc_vip_auto_v1';
+function vipAutoCheckIn(){
+  const targets = S.guests.filter(g => (g.table === 'VIP1' || g.table === 'VIP2') && g.status !== 'in');
+  if (!targets.length) return 0;
+  const at = new Date().toISOString();
+  targets.forEach(g => {
+    g.status = 'in'; g.at = at;
+    S.logs.unshift({id:newToken(), guestId:g.id, table:g.table, seat:g.seat, chapter:g.chapter, at});
+  });
+  save(); renderMini();
+  try { if (!$('#viewAdmin').classList.contains('hidden')) renderAdmin(); } catch(e) {}
+  return targets.length;
+}
+function vipAutoTick(force){
+  const now = new Date();
+  const isEventDay = now.getFullYear() === 2026 && now.getMonth() === 11 && now.getDate() === 4;
+  const past19 = now.getHours() >= 19;
+  let done = '';
+  try { done = localStorage.getItem(VIP_AUTO_KEY) || ''; } catch(e) {}
+  const todayKey = '2026-12-04';
+  const label = $('#vipAutoState');
+  if (label) {
+    const pending = S.guests.filter(g => (g.table === 'VIP1' || g.table === 'VIP2') && g.status !== 'in').length;
+    label.textContent = 'VIP 1／VIP 2 未到：' + pending + ' 位' + (done === todayKey ? '（今日已自動執行）' : '');
+  }
+  if (!force && isEventDay && past19 && done !== todayKey) {
+    const n = vipAutoCheckIn();
+    try { localStorage.setItem(VIP_AUTO_KEY, todayKey); } catch(e) {}
+    if (n) toast('VIP 自動簽到：' + n + ' 位');
+    if ($('#vipAutoState')) $('#vipAutoState').textContent = 'VIP 1／VIP 2 未到：0 位（今日已自動執行）';
+  }
+}
+
 /* ---- 進入頁面 PIN（工作人員閘）---- */
 const GATE_KEY='bnfc_gate_v1';
 let gate=true;
@@ -10798,6 +10838,9 @@ function renderSeats(key){
 $('#btnStart').onclick=openCam;
 $('#btnCloseCam').onclick=closeCam;
 $('#btnScanNext').onclick=()=>{ $('#sheet').classList.remove('on'); };
+$('#btnVipAuto').onclick=()=>{ const n=vipAutoCheckIn(); vipAutoTick(false); toast(n? ('已代簽到 ' + n + ' 位 VIP') : 'VIP 全部都已經簽到'); };
+setInterval(()=>vipAutoTick(false), 30000);
+setTimeout(()=>vipAutoTick(false), 1500);
 $('#btnReset').onclick=()=>{
   if(!confirm('確定要清除所有報到紀錄？此動作不能復原。')) return;
   S.guests = S.guests.filter(g=>!String(g.id).startsWith('w'));
