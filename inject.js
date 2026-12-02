@@ -79,24 +79,55 @@ try {
   const tPage = fs.readFileSync(path.join(root, "t.html"), "utf8");
   const sPage = fs.readFileSync(path.join(root, "s.html"), "utf8");
 
+  const R2 = "https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-tickets/";
+  const esc = (v) =>
+    String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  const withOg = (tpl, title, desc, image) =>
+    tpl
+      .split("__OG_TITLE__").join(esc(title))
+      .split("__OG_DESC__").join(esc(desc))
+      .split("__OG_IMAGE__").join(esc(image));
+
+  const EVENT = "BNFC 閃爍輝煌 12 周年慶祝晚宴｜2026 年 12 月 4 日（五）｜彩福皇宴（京瑞廣場 1 期 3/F）";
+
   let tCount = 0, sCount = 0;
-  const seen = {};
+  const byHolder = {};
+  for (const g of guests) {
+    const h = String(g.h || "");
+    if (h) (byHolder[h] = byHolder[h] || []).push(g);
+  }
 
   for (const g of guests) {
     if (!g.k) continue;
     const dir = path.join(root, "t", String(g.k));
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, "index.html"), tPage);
+    const title = "入場券 · 枱 " + g.t + " · " + g.s + " 號";
+    const desc = EVENT + "。按入連結查看你的 QR 入場券（分會 " + g.c + "）。";
+    fs.writeFileSync(
+      path.join(dir, "index.html"),
+      withOg(tPage, title, desc, R2 + g.k + ".jpg")
+    );
     tCount++;
+  }
 
-    const h = String(g.h || "");
-    if (h && !seen[h]) {
-      seen[h] = 1;
-      const hd = path.join(root, "s", h);
-      fs.mkdirSync(hd, { recursive: true });
-      fs.writeFileSync(path.join(hd, "index.html"), sPage);
-      sCount++;
-    }
+  for (const [h, rows] of Object.entries(byHolder)) {
+    const first = rows[0];
+    const hd = path.join(root, "s", h);
+    fs.mkdirSync(hd, { recursive: true });
+    const title =
+      rows.length > 1
+        ? first.n + " 的入場券（" + rows.length + " 張）"
+        : first.n + " 的入場券";
+    const desc = EVENT + "。按入連結查看 QR 入場券。";
+    fs.writeFileSync(
+      path.join(hd, "index.html"),
+      withOg(sPage, title, desc, R2 + first.k + ".jpg")
+    );
+    sCount++;
   }
 
   const sendDir = path.join(root, "send");
