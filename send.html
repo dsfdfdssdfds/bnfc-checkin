@@ -171,7 +171,17 @@
   var HOLDER_INDEX = {};
   var HOLDER_CHAPTER = {};
 
-  fetch("/guests.json", { cache: "no-store" }).then(function(r){ return r.json(); }).then(function(d){
+  var preload = fetch("/phones.json", { cache: "no-store" })
+    .then(function(r){ return r.json(); })
+    .then(function(pd){
+      var p = (pd && pd.phones) || {};
+      var changed = false;
+      Object.keys(p).forEach(function(h){ if (!phones[h] && p[h]) { phones[h] = p[h]; changed = true; } });
+      if (changed) savePhones();
+    })
+    .catch(function(){});
+
+  preload.then(function(){ return fetch("/guests.json", { cache: "no-store" }); }).then(function(r){ return r.json(); }).then(function(d){
     var rows = d.guests || [];
     var byH = {};
     rows.forEach(function(r){ (byH[r.h] = byH[r.h] || []).push(r); });
