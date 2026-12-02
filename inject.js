@@ -31,6 +31,23 @@ if (html.indexOf("sync.js") === -1) {
   else html += '\n<script src="/sync.js" defer></script>\n';
 }
 
+/* 名單以 guests.json 為準：建置時覆寫首頁內嵌的 GUESTS，
+ * 令掃描器認得的入場碼永遠同實際發出嘅入場券一致。 */
+try {
+  const gd = JSON.parse(fs.readFileSync(path.join(root, "guests.json"), "utf8"));
+  const roster = (gd.guests || []).map((g) => [String(g.t), String(g.s), String(g.c), String(g.k)]);
+  const line = "const GUESTS=" + JSON.stringify(roster) + ";";
+  if (/const GUESTS=\[\[.*?\]\];/s.test(html)) {
+    html = html.replace(/const GUESTS=\[\[.*?\]\];/s, line);
+    console.log("roster synced from guests.json: " + roster.length + " tickets");
+  } else {
+    console.error("GUESTS array not found - scanner roster not synced");
+  }
+} catch (e) {
+  console.error("roster sync failed: " + e.message);
+  process.exit(1);
+}
+
 if (html !== before) {
   fs.writeFileSync(file, html);
   console.log("index.html patched (" + (html.length - before.length) + " bytes added)");
