@@ -15,19 +15,24 @@
   .wrap{max-width:680px;margin:0 auto;padding:14px 14px 0}
   .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
   label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:6px}
-  input[type=text]{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #d8d2bf;border-radius:10px;background:#fff}
+  input[type=text],textarea{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #d8d2bf;border-radius:10px;background:#fff}
+  textarea{min-height:90px;font-size:13px}
   .search{margin:0 0 10px}
   .stats{font-size:12.5px;color:var(--muted);margin:0 2px 10px}
   .row{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:9px;overflow:hidden}
-  .head{display:flex;align-items:center;gap:10px;padding:12px 13px;cursor:pointer}
+  .head{display:flex;align-items:center;gap:10px;padding:12px 13px 6px;cursor:pointer}
   .nm{flex:1;min-width:0}
   .nm b{font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nm span{font-size:12px;color:var(--muted)}
   .badge{background:var(--g);color:#fff;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .phrow{display:flex;gap:8px;padding:0 13px 10px;align-items:center}
+  .ph{flex:1;font:inherit;font-size:13px;padding:8px 10px;border:1.5px solid #ddd6c2;border-radius:9px;background:#fff}
+  .ph.set{border-color:#25D366;background:#f2fdf6}
+  .ph.need{border-color:#c62828;background:#fff6f6}
   .acts{display:flex;gap:8px;padding:0 13px 12px}
   .btn{flex:1;border:1.5px solid #cdc4a9;background:#fff;color:var(--g);border-radius:10px;padding:10px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
   .btn.wa{background:#25D366;border-color:#25D366;color:#fff}
-  .btn:disabled{opacity:.45}
+  .btn.wa.none{background:#fff;border-color:#d8d2bf;color:#8b93aa}
   .sub{display:none;border-top:1px solid var(--line);background:#fcfbf6;padding:10px 13px}
   .sub.on{display:block}
   .tk{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px dashed #e8e2d1;font-size:14px}
@@ -38,6 +43,10 @@
   .tk .mini.wa{background:#25D366;border-color:#25D366;color:#fff}
   .note{font-size:12px;color:#6b7390;line-height:1.8;margin:0 4px 12px}
   .empty{text-align:center;color:var(--muted);padding:26px 0;font-size:14px}
+  details summary{cursor:pointer;font-weight:700;color:var(--g);font-size:14px}
+  details[open] summary{margin-bottom:10px}
+  .small{font-size:12px;color:var(--muted);line-height:1.7}
+  .importBtn{margin-top:8px;border:1.5px solid var(--g);background:var(--g);color:#fff;border-radius:10px;padding:11px;font:inherit;font-weight:700;width:100%;cursor:pointer}
 </style>
 </head>
 <body>
@@ -52,11 +61,23 @@
     <input type="text" id="time" value="晚上 6:30 恭候 · 7:30 入席">
   </div>
 
+  <div class="card">
+    <details>
+      <summary>匯入電話名單（一撳即開對方 WhatsApp）</summary>
+      <p class="small">選我給你嘅 CSV 檔，或直接貼上「姓名,電話」每行一個。電話只會存喺你呢部機，唔會上網。</p>
+      <input type="file" id="csvFile" accept=".csv,.txt" style="font-size:13px;margin-bottom:8px">
+      <textarea id="paste" placeholder="Stephen Lam,64206082&#10;Rocky,66803880"></textarea>
+      <button class="importBtn" id="btnImport">匯入電話</button>
+      <div class="small" id="impMsg" style="margin-top:8px"></div>
+    </details>
+  </div>
+
   <div class="search"><input type="text" id="q" placeholder="搜尋姓名、分會或枱號…"></div>
   <div class="stats" id="stats"></div>
   <div id="list"></div>
   <p class="note">
-    ・按「WhatsApp 發送」會開啟 WhatsApp 並填好訊息，揀返聯絡人就得。<br>
+    ・填咗電話：撳「WhatsApp 發送」會直接開嗰個人嘅對話，唔需要再搵聯絡人。<br>
+    ・未填電話：撳落去會跳去電話欄，填完即刻可用，避免揀錯人。<br>
     ・一個人有多張票：訊息會附上佢嘅套票頁，裡面每張票都可以「單獨發送」俾所屬會友。<br>
     ・逐位發，唔好一次過群發同一條訊息俾幾百人，以免被 WhatsApp 當濫發。
   </p>
@@ -65,6 +86,7 @@
 <script>
 (function(){
   var TIME_KEY = "bnfc_ticket_time_v1";
+  var PHONE_KEY = "bnfc_ticket_phones_v1";
   var listEl = document.getElementById("list");
   var statsEl = document.getElementById("stats");
   var hstat = document.getElementById("hstat");
@@ -75,9 +97,23 @@
   if (saved) timeEl.value = saved;
   timeEl.addEventListener("change", function(){ localStorage.setItem(TIME_KEY, timeEl.value.trim()); });
 
+  var phones = {};
+  try { phones = JSON.parse(localStorage.getItem(PHONE_KEY) || "{}") || {}; } catch(e) { phones = {}; }
+  function savePhones(){ try { localStorage.setItem(PHONE_KEY, JSON.stringify(phones)); } catch(e) {} }
+
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); }
   function ticketUrl(k){ return "https://checkin.bnfc.hk/t/" + k; }
   function setUrl(h){ return "https://checkin.bnfc.hk/s/" + h; }
+  function normName(s){ return String(s||"").toLowerCase().replace(/[\s\-_.()（）·]/g, ""); }
+
+  function digits(p){ return String(p||"").replace(/\D/g, ""); }
+  function waNumber(p){
+    var d = digits(p);
+    if (!d) return "";
+    if (d.length === 8) return "852" + d;
+    if (d.length === 11 && d.slice(0,3) === "852") return d;
+    return d.length > 8 ? d : "";
+  }
 
   function tableList(rows){
     var m = {};
@@ -91,6 +127,8 @@
     var link = n > 1 ? setUrl(h) : ticketUrl(rows[0].k);
     var seatNote = n === 1 ? ("枱 " + rows[0].t + " · 座位 " + rows[0].s + " 號") : ("共 " + n + " 張：" + tableList(rows));
     return name + " 你好！\n\n" +
+      "我係 Rocky，BNFC IT & BNFC MALL 委員（Power 分會），專門做餐飲銷售系統。\n" +
+      "以下係你嘅晚宴入場券。\n\n" +
       "BNFC 閃爍輝煌 12 周年慶祝晚宴\n" +
       "日期：2026 年 12 月 4 日（五）\n" +
       "時間：" + (timeEl.value.trim() || "待定") + "\n" +
@@ -99,12 +137,15 @@
       link + "\n\n" +
       "入場時出示 QR 碼，工作人員會掃描確認。\n" +
       (n>1 ? "如其中有會友代為出席，可以喺入場券頁按「單獨發送」，轉發俾佢。\n" : "") +
-      "\n到時見！\nBNFC 香港飲食聯盟";
+      "\n當晚見！\nRocky\nBNFC IT & BNFC MALL 委員｜Power 分會\n餐飲銷售系統";
   }
 
-  function share(text){
-    location.href = "https://wa.me/?text=" + encodeURIComponent(text);
+  function openWa(text, num){
+    var base = num ? ("https://wa.me/" + num + "?text=") : ("https://wa.me/?text=");
+    location.href = base + encodeURIComponent(text);
   }
+
+  var HOLDER_INDEX = {};
 
   fetch("/guests.json", { cache: "no-store" }).then(function(r){ return r.json(); }).then(function(d){
     var rows = d.guests || [];
@@ -115,7 +156,13 @@
       return { h: h, name: rs[0].n, chapter: rs[0].c, rows: rs };
     }).sort(function(a,b){ return a.name.localeCompare(b.name, "zh-HK"); });
 
-    hstat.textContent = "共 " + rows.length + " 張入場券 · " + holders.length + " 位持有人";
+    holders.forEach(function(x){ HOLDER_INDEX[x.h] = normName(x.name); });
+
+    function phoneCount(){ return holders.filter(function(x){ return waNumber(phones[x.h]); }).length; }
+    function head(){
+      hstat.textContent = "共 " + rows.length + " 張入場券 · " + holders.length + " 位持有人 · 已填電話 " + phoneCount();
+    }
+    head();
 
     function render(filter){
       var f = (filter||"").trim().toLowerCase();
@@ -128,6 +175,7 @@
       statsEl.textContent = "顯示 " + shown.length + " 位 · 共 " + shown.reduce(function(n,x){ return n + x.rows.length; }, 0) + " 張";
       if (!shown.length){ listEl.innerHTML = '<div class="empty">搵唔到</div>'; return; }
       listEl.innerHTML = shown.map(function(x){
+        var num = waNumber(phones[x.h]);
         var sub = x.rows.map(function(r){
           return '<div class="tk"><div class="k">枱 <b>' + esc(r.t) + '</b> · 座位 <b>' + esc(r.s) + '</b> <span style="color:#8b93aa">' + esc(r.k) + '</span></div>' +
             '<button class="mini wa" data-t="' + esc(r.k) + '">單獨發送</button></div>';
@@ -135,8 +183,9 @@
         return '<div class="row" data-h="' + esc(x.h) + '">' +
           '<div class="head"><div class="nm"><b>' + esc(x.name) + '</b><span>' + esc(x.chapter) + ' · ' + esc(tableList(x.rows)) + '</span></div>' +
           '<div class="badge">' + x.rows.length + ' 張</div></div>' +
+          '<div class="phrow"><input class="ph' + (num ? ' set' : '') + '" inputmode="numeric" placeholder="＋ 電話號碼（8 位，填咗就一撳直入對話）" value="' + esc(phones[x.h] || "") + '"></div>' +
           '<div class="acts">' +
-            '<button class="btn wa" data-act="wa">WhatsApp 發送</button>' +
+            '<button class="btn wa' + (num ? '' : ' none') + '" data-act="wa">' + (num ? 'WhatsApp 發送' : '先填電話') + '</button>' +
             '<button class="btn" data-act="copy">複製訊息</button>' +
             '<button class="btn" data-act="open">套票頁</button>' +
           '</div>' +
@@ -148,19 +197,38 @@
         var h = el.dataset.h;
         var x = holders.filter(function(y){ return y.h === h; })[0];
         if (!x) return;
+        var phInput = el.querySelector(".ph");
+        var waBtn = el.querySelector('[data-act="wa"]');
+
         el.querySelector(".head").onclick = function(){ el.querySelector(".sub").classList.toggle("on"); };
-        el.querySelector('[data-act="wa"]').onclick = function(){ share(message(x.name, x.rows, x.h)); };
+
+        phInput.addEventListener("change", function(){
+          var v = phInput.value.trim();
+          if (v) { phones[h] = v; phInput.classList.add("set"); } else { delete phones[h]; phInput.classList.remove("set"); }
+          savePhones();
+          var num = waNumber(phones[h]);
+          waBtn.textContent = num ? "WhatsApp 發送" : "先填電話";
+          waBtn.classList.toggle("none", !num);
+          head();
+        });
+
+        waBtn.onclick = function(){
+          var num = waNumber(phones[h]);
+          if (!num) { phInput.focus(); phInput.classList.add("need"); return; }
+          openWa(message(x.name, x.rows, h), num);
+        };
+
         el.querySelector('[data-act="copy"]').onclick = function(){
           var b = this;
-          var txt = message(x.name, x.rows, x.h);
-          navigator.clipboard.writeText(txt).then(function(){ b.textContent = "已複製"; setTimeout(function(){ b.textContent = "複製訊息"; }, 1500); });
+          navigator.clipboard.writeText(message(x.name, x.rows, h)).then(function(){ b.textContent = "已複製"; setTimeout(function(){ b.textContent = "複製訊息"; }, 1500); });
         };
-        el.querySelector('[data-act="open"]').onclick = function(){ window.open(setUrl(x.h), "_blank"); };
+        el.querySelector('[data-act="open"]').onclick = function(){ window.open(setUrl(h), "_blank"); };
         el.querySelectorAll(".mini").forEach(function(b){
           b.onclick = function(){
             var r = x.rows.filter(function(y){ return y.k === b.dataset.t; })[0];
             if (!r) return;
-            share("BNFC 12 周年晚宴入場券\n" + x.name + "｜枱 " + r.t + " · 座位 " + r.s + " 號（" + r.c + "）\n" + ticketUrl(r.k));
+            var num = waNumber(phones[h]);
+            openWa("BNFC 12 周年晚宴入場券\n" + x.name + "｜枱 " + r.t + " · 座位 " + r.s + " 號（" + r.c + "）\n" + ticketUrl(r.k), num);
           };
         });
       });
@@ -168,6 +236,46 @@
 
     render("");
     qEl.addEventListener("input", function(){ render(qEl.value); });
+
+    /* ---- 匯入電話 ---- */
+    function matchHolder(name){
+      var n = normName(name);
+      if (!n) return "";
+      if (HOLDER_INDEX[n]) return Object.keys(HOLDER_INDEX).filter(function(h){ return HOLDER_INDEX[h] === n; })[0] || "";
+      var hits = Object.keys(HOLDER_INDEX).filter(function(h){ var k = HOLDER_INDEX[h]; return k && (k.indexOf(n) === 0 || n.indexOf(k) === 0); });
+      return hits.length === 1 ? hits[0] : "";
+    }
+    function importText(text){
+      var ok = 0, bad = [];
+      String(text || "").split(/\r?\n/).forEach(function(line){
+        if (!line.trim()) return;
+        var cells = line.split(/[,\t;]/).map(function(s){ return s.trim().replace(/^"|"$/g, ""); });
+        if (!cells.length) return;
+        var name = cells[0];
+        var phone = "";
+        cells.slice(1).forEach(function(c){ var d = c.replace(/\D/g, ""); if (d.length >= 8) phone = c; });
+        if (!name || !phone) return;
+        if (/^\d{4}$/.test(name) || name.length < 2) return;
+        var h = matchHolder(name);
+        if (!h) { bad.push(name); return; }
+        phones[h] = String(phone).trim();
+        ok++;
+      });
+      savePhones();
+      render(qEl.value);
+      head();
+      document.getElementById("impMsg").innerHTML = "成功匯入 <b>" + ok + "</b> 個電話" +
+        (bad.length ? "；搵唔到 " + bad.length + " 個：" + esc(bad.slice(0,12).join("、")) + (bad.length > 12 ? "…" : "") : "") +
+        "。已填電話 " + phoneCount() + " / " + holders.length + "。";
+    }
+    document.getElementById("btnImport").onclick = function(){ importText(document.getElementById("paste").value); };
+    document.getElementById("csvFile").onchange = function(e){
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function(){ importText(String(fr.result || "")); };
+      fr.readAsText(f, "utf-8");
+    };
   }).catch(function(){ hstat.textContent = "載入失敗，請重新整理"; });
 })();
 </script>
