@@ -57,7 +57,8 @@
   var IMG = "https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-tickets/";
   function thumb(k){
     var src = IMG + encodeURIComponent(k) + ".jpg";
-    return '<a href="' + src + '" target="_blank" rel="noopener"><img loading="lazy" src="' + src + '" alt="入場券"></a>';
+    var small = IMG + "th/" + encodeURIComponent(k) + ".jpg";
+    return '<a href="' + src + '" target="_blank" rel="noopener"><img loading="lazy" src="' + small + '" alt="入場券"></a>';
   }
   function msg(g){
     return "BNFC 12 周年晚宴入場券\n枱 " + g.t + " · 座位 " + g.s + " 號（分會 " + g.c + "）\n" + url(g.k);
