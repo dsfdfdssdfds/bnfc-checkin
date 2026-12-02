@@ -18,7 +18,7 @@
     dev = "m" + Math.random().toString(36).slice(2, 7);
     try { localStorage.setItem(LS.dev, dev); } catch (e) {}
   }
-  var busy = false, dirty = false, resetting = false, pill = null, lastIn = 0;
+  var busy = false, dirty = false, resetting = false, pill = null, lastIn = 0, ready = false;
 
   function saveLocal() {
     var a = app();
@@ -107,6 +107,7 @@
   }
 
   function push() {
+    if (!ready) return;   // 未同雲端對過版本，唔好把舊紀錄推上去
     if (busy) { dirty = true; return; }
     var items = snapshot();
     if (!items) return;
@@ -161,7 +162,8 @@
       }
       if (d.gen) { gen = String(d.gen); try { localStorage.setItem(LS.gen, gen); } catch (e) {} }
       merge(d.items || []);
-    }).catch(function () { setPill(false); });
+      if (!ready) { ready = true; push(); }
+    }).catch(function () { setPill(false); if (!ready) ready = true; });
   }
 
   // 攔截頁面儲存：偵測新報到（上傳）與「重設」（通知其他手機）

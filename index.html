@@ -10804,5 +10804,28 @@ function findByTableSeat(raw){
 renderMini();
 })();
 </script>
+<script>
+/* BNFC_VER_WATCH: 有新版就提示重新載入，避免手機長期用住舊名單 */
+(function(){
+  var V="__BNFC_VERSION__";
+  if(V.indexOf("__BNFC")===0) return;
+  var shown=false;
+  function show(){
+    if(shown) return; shown=true;
+    var b=document.createElement("div");
+    b.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;background:#B00020;color:#fff;font:600 14px/1.6 -apple-system,'PingFang HK','Microsoft JhengHei',sans-serif;padding:12px 16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+    b.textContent="有新版本，請點一下重新載入";
+    b.onclick=function(){ location.reload(); };
+    document.body.appendChild(b);
+  }
+  function chk(){
+    fetch("/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+      if(d && d.v && d.v!==V) show();
+    }).catch(function(){});
+  }
+  setTimeout(chk,8000);
+  setInterval(chk,60000);
+})();
+</script>
 </body>
 </html>

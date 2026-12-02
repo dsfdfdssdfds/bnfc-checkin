@@ -48,6 +48,23 @@ try {
   process.exit(1);
 }
 
+/* ---------- 2b) 版本檔：頁面定期檢查，有新版就提示重新載入 ---------- */
+{
+  const crypto = require("crypto");
+  const gd = JSON.parse(fs.readFileSync(path.join(root, "guests.json"), "utf8"));
+  const ver = crypto
+    .createHash("sha1")
+    .update(fs.readFileSync(path.join(root, "guests.json")))
+    .digest("hex")
+    .slice(0, 10);
+  fs.writeFileSync(
+    path.join(root, "version.json"),
+    JSON.stringify({ v: ver, at: new Date().toISOString(), tickets: (gd.guests || []).length })
+  );
+  html = html.split("__BNFC_VERSION__").join(ver);
+  console.log("version " + ver);
+}
+
 if (html !== before) {
   fs.writeFileSync(file, html);
   console.log("index.html patched (" + (html.length - before.length) + " bytes added)");
