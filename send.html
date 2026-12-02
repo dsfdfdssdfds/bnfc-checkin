@@ -135,7 +135,7 @@
     var MAX = 8;
     var out = rows.slice(0, MAX).map(function(r){
       return '<a href="' + ticketUrl(r.k) + '" target="_blank" rel="noopener" title="枱 ' + esc(r.t) + ' · 座位 ' + esc(r.s) + '">' +
-        '<img loading="lazy" src="' + IMG + r.k + '.jpg" alt="枱 ' + esc(r.t) + ' 座位 ' + esc(r.s) + '"></a>';
+        '<img loading="lazy" src="' + IMG + 'th/' + r.k + '.jpg" data-full="' + IMG + r.k + '.jpg" onerror="this.onerror=null;this.src=this.dataset.full" alt="枱 ' + esc(r.t) + ' 座位 ' + esc(r.s) + '"></a>';
     }).join("");
     if (rows.length > MAX) out += '<div class="more">+' + (rows.length - MAX) + ' 張</div>';
     return '<div class="prev">' + out + '</div>';
