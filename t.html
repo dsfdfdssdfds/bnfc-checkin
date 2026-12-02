@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>BNFC 入場券</title>
+<style>
+  :root{--g:#12332A;--gold:#B8934A;--cream:#FBF7EC;--ink:#1b2233;--muted:#6b7390}
+  *{box-sizing:border-box}
+  body{margin:0;background:#efeade;color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;padding:14px}
+  .wrap{max-width:430px;margin:0 auto}
+  .ticket{background:var(--cream);border:2px solid var(--gold);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.10)}
+  .hd{background:var(--g);color:#fff;text-align:center;padding:16px 14px 14px}
+  .hd .org{color:#E7C877;font-size:12.5px;letter-spacing:2px}
+  .hd h1{margin:6px 0 6px;font-size:23px;letter-spacing:1px;font-weight:800}
+  .hd .when{font-size:12.5px;color:#dfe8e3}
+  .body{padding:14px}
+  .chap{display:flex;justify-content:center;margin:4px 0 14px}
+  .chap span{background:var(--g);color:#fff;border-radius:99px;padding:7px 20px;font-size:14px;font-weight:700;letter-spacing:1px}
+  .grid{display:flex;gap:10px}
+  .box{flex:1;border:1.5px solid var(--gold);border-radius:12px;background:#fff;padding:8px 6px;text-align:center}
+  .box .lb{font-size:10.5px;color:var(--muted);letter-spacing:1px}
+  .box .num{font-size:44px;font-weight:800;color:var(--g);line-height:1.05}
+  .qr{margin:14px auto 8px;background:#fff;border:1px solid #e7dfc8;border-radius:12px;padding:10px;width:min(78vw,300px)}
+  .qr svg{width:100%;height:auto;display:block}
+  .code{text-align:center;font-size:12.5px;color:#3b4a44;letter-spacing:1px}
+  .foot{border-top:1px dashed #d9cfb3;margin-top:12px;padding-top:10px;text-align:center;font-size:11.5px;color:#5c6b64;line-height:1.6}
+  .btns{display:flex;gap:10px;margin:14px 0 6px}
+  .btn{flex:1;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;cursor:pointer;background:#fff;color:var(--g);border:1.5px solid #cdc4a9}
+  .btn.main{background:#25D366;border-color:#25D366;color:#fff}
+  .hint{text-align:center;font-size:12px;color:#6b7390;margin:10px 4px 22px;line-height:1.7}
+  .err{background:#fff;border:1px solid #f0c7c7;color:#b42318;border-radius:12px;padding:16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ticket" id="ticket"><div class="body"><div class="err">載入中…</div></div></div>
+  <div class="btns" id="btns" style="display:none">
+    <button class="btn main" id="btnShare">用 WhatsApp 轉發</button>
+    <button class="btn" id="btnCopy">複製連結</button>
+  </div>
+  <div class="hint" id="hint" style="display:none">建議先截圖保存；入場時出示 QR 碼即可，現場無需上網。</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+(function(){
+  var path = location.pathname.replace(/\/+$/,"");
+  var m = path.match(/\/t\/([A-Za-z0-9]+)$/);
+  var token = (m && m[1]) || new URLSearchParams(location.search).get("k") || "";
+  var ticket = document.getElementById("ticket");
+  var api = "https://checkin.bnfc.hk/t/" + token;
+
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); }
+
+  function render(g){
+    var qrHtml = "";
+    try {
+      var qr = qrcode(0, "M");
+      qr.addData(api); qr.make();
+      qrHtml = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+    } catch (e) { qrHtml = '<div style="font-size:12px;color:#888">QR 未能顯示，請用連結入場</div>'; }
+    ticket.innerHTML =
+      '<div class="hd"><div class="org">BNFC 香港飲食聯盟</div>' +
+      '<h1>閃爍輝煌 12 周年慶祝晚宴</h1>' +
+      '<div class="when">2026 年 12 月 4 日（五）· 彩福皇宴（京瑞廣場 1 期 3/F）</div></div>' +
+      '<div class="body">' +
+      '<div class="chap"><span>分會 ' + esc(String(g.c).toUpperCase()) + '</span></div>' +
+      '<div class="grid"><div class="box"><div class="lb">TABLE 枱號</div><div class="num">' + esc(g.t) + '</div></div>' +
+      '<div class="box"><div class="lb">SEAT 座位</div><div class="num">' + esc(g.s) + '</div></div></div>' +
+      '<div class="qr">' + qrHtml + '</div>' +
+      '<div class="code">入場碼 ' + esc(g.k) + '</div>' +
+      '<div class="foot">入場時請出示此 QR 碼<br>工作人員會掃描確認</div>' +
+      '</div>';
+    document.getElementById("btns").style.display = "flex";
+    document.getElementById("hint").style.display = "block";
+    document.title = "入場券 · 枱" + g.t + " · " + g.s + "號";
+  }
+
+  function notfound(msg){
+    ticket.innerHTML = '<div class="body"><div class="err">' + esc(msg || "查無此票") + '</div></div>';
+  }
+
+  var text = function(g){ return "BNFC 12 周年晚宴入場券\n枱 " + g.t + " · 座位 " + g.s + " 號（分會 " + g.c + "）\n" + api; };
+
+  document.getElementById("btnShare").onclick = function(){
+    var g = window.__g; if (!g) return;
+    location.href = "https://wa.me/?text=" + encodeURIComponent(text(g));
+  };
+  document.getElementById("btnCopy").onclick = function(){
+    var b = this;
+    navigator.clipboard.writeText(api).then(function(){ b.textContent = "已複製"; setTimeout(function(){ b.textContent = "複製連結"; }, 1500); });
+  };
+
+  fetch("guests.json", { cache: "no-store" }).then(function(r){ return r.json(); }).then(function(d){
+    var g = (d.guests || []).filter(function(x){ return x.k === token; })[0];
+    if (!g) return notfound("查無此票，請確認連結是否正確");
+    window.__g = g;
+    render(g);
+  }).catch(function(){ notfound("載入失敗，請檢查網絡"); });
+})();
+</script>
+</body>
+</html>
