@@ -169,6 +169,7 @@
   }
 
   var HOLDER_INDEX = {};
+  var HOLDER_CHAPTER = {};
 
   fetch("/guests.json", { cache: "no-store" }).then(function(r){ return r.json(); }).then(function(d){
     var rows = d.guests || [];
@@ -179,7 +180,7 @@
       return { h: h, name: rs[0].n, chapter: rs[0].c, rows: rs };
     }).sort(function(a,b){ return a.name.localeCompare(b.name, "zh-HK"); });
 
-    holders.forEach(function(x){ HOLDER_INDEX[x.h] = normName(x.name); });
+    holders.forEach(function(x){ HOLDER_INDEX[x.h] = normName(x.name); HOLDER_CHAPTER[x.h] = String(x.chapter||"").toLowerCase().trim(); });
 
     function phoneCount(){ return holders.filter(function(x){ return waNumber(phones[x.h]); }).length; }
     function sentCount(){ return holders.filter(function(x){ return !!sent[x.h]; }).length; }
@@ -283,16 +284,29 @@
     });
 
     /* ---- 匯入電話 ---- */
-    function matchHolder(name){
+    function matchHolder(name, chapter){
       var n = normName(name);
       if (!n) return "";
-      if (HOLDER_INDEX[n]) return Object.keys(HOLDER_INDEX).filter(function(h){ return HOLDER_INDEX[h] === n; })[0] || "";
-      var hits = Object.keys(HOLDER_INDEX).filter(function(h){ var k = HOLDER_INDEX[h]; return k && (k.indexOf(n) === 0 || n.indexOf(k) === 0); });
-      return hits.length === 1 ? hits[0] : "";
+      var cn = String(chapter || "").toLowerCase().trim();
+      var exact = Object.keys(HOLDER_INDEX).filter(function(h){ return HOLDER_INDEX[h] === n; });
+      if (exact.length === 1) return exact[0];
+      if (exact.length > 1 && cn) {
+        var e2 = exact.filter(function(h){ return HOLDER_CHAPTER[h] === cn; });
+        if (e2.length === 1) return e2[0];
+      }
+      if (!exact.length) {
+        var hits = Object.keys(HOLDER_INDEX).filter(function(h){ var k = HOLDER_INDEX[h]; return k && (k.indexOf(n) === 0 || n.indexOf(k) === 0); });
+        if (hits.length === 1) return hits[0];
+        if (cn) {
+          var h2 = hits.filter(function(h){ return HOLDER_CHAPTER[h] === cn; });
+          if (h2.length === 1) return h2[0];
+        }
+      }
+      return "";
     }
     function importText(text){
       var ok = 0, bad = [];
-      String(text || "").split(/\r?\n/).forEach(function(line){
+      String(text || "").replace(/^\ufeff/, "").split(/\r?\n/).forEach(function(line){
         if (!line.trim()) return;
         var cells = line.split(/[,\t;]/).map(function(s){ return s.trim().replace(/^"|"$/g, ""); });
         if (!cells.length) return;
@@ -301,7 +315,7 @@
         cells.slice(1).forEach(function(c){ var d = c.replace(/\D/g, ""); if (d.length >= 8) phone = c; });
         if (!name || !phone) return;
         if (/^\d{4}$/.test(name) || name.length < 2) return;
-        var h = matchHolder(name);
+        var h = matchHolder(name, cells[1]);
         if (!h) { bad.push(name); return; }
         phones[h] = String(phone).trim();
         ok++;
