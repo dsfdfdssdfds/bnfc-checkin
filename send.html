@@ -25,6 +25,10 @@
   .nm b{font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nm span{font-size:12px;color:var(--muted)}
   .badge{background:var(--g);color:#fff;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .sent{background:#e9f8f1;color:#12805c;border:1px solid #bfe8d6;border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .filters{display:flex;gap:6px;margin:0 0 10px;background:#eae5d6;border-radius:10px;padding:4px}
+  .filters button{flex:1;border:0;background:transparent;border-radius:8px;padding:9px;font:inherit;font-size:12.5px;font-weight:700;color:#5b6480;cursor:pointer}
+  .filters button.on{background:#fff;color:var(--g);box-shadow:0 1px 4px rgba(20,30,70,.12)}
   .phrow{display:flex;gap:8px;padding:0 13px 10px;align-items:center}
   .ph{flex:1;font:inherit;font-size:13px;padding:8px 10px;border:1.5px solid #ddd6c2;border-radius:9px;background:#fff}
   .ph.set{border-color:#25D366;background:#f2fdf6}
@@ -73,6 +77,11 @@
   </div>
 
   <div class="search"><input type="text" id="q" placeholder="搜尋姓名、分會或枱號…"></div>
+  <div class="filters" id="filters">
+    <button data-f="all" class="on">全部</button>
+    <button data-f="todo">未發送</button>
+    <button data-f="done">已發送</button>
+  </div>
   <div class="stats" id="stats"></div>
   <div id="list"></div>
   <p class="note">
@@ -100,6 +109,20 @@
   var phones = {};
   try { phones = JSON.parse(localStorage.getItem(PHONE_KEY) || "{}") || {}; } catch(e) { phones = {}; }
   function savePhones(){ try { localStorage.setItem(PHONE_KEY, JSON.stringify(phones)); } catch(e) {} }
+
+  var SENT_KEY = "bnfc_ticket_sent_v1";
+  var sent = {};
+  try { sent = JSON.parse(localStorage.getItem(SENT_KEY) || "{}") || {}; } catch(e) { sent = {}; }
+  function saveSent(){ try { localStorage.setItem(SENT_KEY, JSON.stringify(sent)); } catch(e) {} }
+  var mode = "all";
+  function hhmm(iso){
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var t = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    var now = new Date();
+    if (d.toDateString() === now.toDateString()) return t;
+    return ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2) + " " + t;
+  }
 
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); }
   function ticketUrl(k){ return "https://checkin.bnfc.hk/t/" + k; }
@@ -159,20 +182,23 @@
     holders.forEach(function(x){ HOLDER_INDEX[x.h] = normName(x.name); });
 
     function phoneCount(){ return holders.filter(function(x){ return waNumber(phones[x.h]); }).length; }
+    function sentCount(){ return holders.filter(function(x){ return !!sent[x.h]; }).length; }
     function head(){
-      hstat.textContent = "共 " + rows.length + " 張入場券 · " + holders.length + " 位持有人 · 已填電話 " + phoneCount();
+      hstat.textContent = "共 " + rows.length + " 張入場券 · " + holders.length + " 位持有人 · 已填電話 " + phoneCount() + " · 已發送 " + sentCount();
     }
     head();
 
     function render(filter){
       var f = (filter||"").trim().toLowerCase();
       var shown = holders.filter(function(x){
+        if (mode === "todo" && sent[x.h]) return false;
+        if (mode === "done" && !sent[x.h]) return false;
         if (!f) return true;
         if (x.name.toLowerCase().indexOf(f) >= 0) return true;
         if (String(x.chapter).toLowerCase().indexOf(f) >= 0) return true;
         return x.rows.some(function(r){ return String(r.t) === f; });
       });
-      statsEl.textContent = "顯示 " + shown.length + " 位 · 共 " + shown.reduce(function(n,x){ return n + x.rows.length; }, 0) + " 張";
+      statsEl.textContent = "顯示 " + shown.length + " 位 · 共 " + shown.reduce(function(n,x){ return n + x.rows.length; }, 0) + " 張 · 已發送 " + sentCount() + " / " + holders.length;
       if (!shown.length){ listEl.innerHTML = '<div class="empty">搵唔到</div>'; return; }
       listEl.innerHTML = shown.map(function(x){
         var num = waNumber(phones[x.h]);
@@ -182,6 +208,7 @@
         }).join("");
         return '<div class="row" data-h="' + esc(x.h) + '">' +
           '<div class="head"><div class="nm"><b>' + esc(x.name) + '</b><span>' + esc(x.chapter) + ' · ' + esc(tableList(x.rows)) + '</span></div>' +
+          (sent[x.h] ? '<div class="sent">✓ ' + esc(hhmm(sent[x.h])) + '</div>' : '') +
           '<div class="badge">' + x.rows.length + ' 張</div></div>' +
           '<div class="phrow"><input class="ph' + (num ? ' set' : '') + '" inputmode="numeric" placeholder="＋ 電話號碼（8 位，填咗就一撳直入對話）" value="' + esc(phones[x.h] || "") + '"></div>' +
           '<div class="acts">' +
@@ -215,6 +242,17 @@
         waBtn.onclick = function(){
           var num = waNumber(phones[h]);
           if (!num) { phInput.focus(); phInput.classList.add("need"); return; }
+          sent[h] = new Date().toISOString();
+          saveSent();
+          var headEl = el.querySelector(".head");
+          var chip = headEl.querySelector(".sent");
+          if (!chip) {
+            chip = document.createElement("div");
+            chip.className = "sent";
+            headEl.insertBefore(chip, headEl.querySelector(".badge"));
+          }
+          chip.textContent = "✓ " + hhmm(sent[h]);
+          head();
           openWa(message(x.name, x.rows, h), num);
         };
 
@@ -236,6 +274,13 @@
 
     render("");
     qEl.addEventListener("input", function(){ render(qEl.value); });
+    document.getElementById("filters").addEventListener("click", function(e){
+      var b = e.target.closest("button");
+      if (!b) return;
+      Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){ x.classList.toggle("on", x === b); });
+      mode = b.dataset.f;
+      render(qEl.value);
+    });
 
     /* ---- 匯入電話 ---- */
     function matchHolder(name){
