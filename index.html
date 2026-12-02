@@ -10606,7 +10606,7 @@ $('#pinPad').addEventListener('click', e=>{
   else if(pin.length<4) pin+=k;
   renderDots();
   if(pin.length===4){
-    if(pin==='1234'){
+    if(pin==='2026'){
       pin=''; renderDots(); $('#pinErr').textContent='';
       if(gate){ gate=false; try{ sessionStorage.setItem(GATE_KEY,'1'); }catch(e){} setPinMode('admin'); show('viewHome'); }
       else { S.staff=true; save(); renderAdmin(); show('viewAdmin'); }
