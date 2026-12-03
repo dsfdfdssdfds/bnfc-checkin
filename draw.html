@@ -179,7 +179,9 @@ const HK=t=>new Date(t).toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',
 const KEY='bnfc_draw_v2';
 const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('bnfc-draw') : null;
-RT.init({room:ROOM});
+RT.init({room:ROOM, onStatus:function(ok){
+  if(ok){ try{ lastGiftPush=null; maybePushGift(prizeById(S.sel)); }catch(e){} }
+}});
 setTimeout(function(){ try{ RT.send({type:'mode', m:'draw', t:Date.now()}, true); }catch(e){} }, 900);
 function pushRemote(payload, retain){
   RT.send(payload, retain);
