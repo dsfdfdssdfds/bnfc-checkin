@@ -277,8 +277,8 @@ function render(){
 
   const h=$('#history');
   h.innerHTML = S.log.length? S.log.slice().reverse().map(l=>
-    `<div class="row"><div><b>枱 ${l.t} · ${l.n} 號</b> <span class="muted">${l.c}</span> <span class="tag">${l.prize}</span>${l.claimed?' <span class="tag" style="background:#12805c;color:#fff">✓ 已領取</span>':''}</div>
-     <div style="display:flex;gap:6px;align-items:center"><span class="small muted">${new Date(l.at).toLocaleString('zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</span><button class="btn" data-claim="${l.id}" style="padding:5px 9px;font-size:12px;${l.claimed?'background:#12805c;color:#fff;border-color:#12805c':'background:#fff;color:#12805c;border-color:#bfe8d6'}">${l.claimed?'已領取（按一下回復）':'領取'}</button><button class="btn bad" data-rel="${l.id}" style="padding:5px 9px;font-size:12px">放回</button></div></div>`
+    `<div class="row" style="display:block"><div><b>枱 ${l.t} · ${l.n} 號</b> <span class="muted">${l.c}</span> <span class="tag">${l.prize}</span>${l.claimed?' <span class="tag" style="background:#12805c;color:#fff">✓ 已領取</span>':''}</div>
+     <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="small muted">${new Date(l.at).toLocaleString('zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</span><button class="btn" data-claim="${l.id}" style="padding:6px 12px;font-size:12.5px;${l.claimed?'background:#12805c;color:#fff;border-color:#12805c':'background:#fff;color:#12805c;border-color:#bfe8d6'}">${l.claimed?'已領取（按一下回復）':'領取'}</button><button class="btn bad" data-rel="${l.id}" style="padding:6px 12px;font-size:12.5px">放回</button></div></div>`
   ).join('') : '<div class="small muted">未有紀錄</div>';
   h.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>release(b.dataset.rel));
   h.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{
