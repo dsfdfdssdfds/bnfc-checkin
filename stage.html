@@ -96,6 +96,9 @@
   .gleft{margin-top:16px;display:inline-block;padding:8px 18px;border:1px solid rgba(231,200,119,.6);border-radius:99px;
     color:#E7C877;font-size:clamp(15px,1.5vw,24px);font-weight:700;letter-spacing:1px}
 
+
+  .btile.pending{opacity:0;transform:scale(.2)}
+  .flynum{position:fixed;z-index:90;transform:translate(-50%,-50%);pointer-events:none;font-size:34vh;font-weight:900;color:#fff;line-height:.9;text-shadow:0 0 40px rgba(231,200,119,.8),0 10px 30px rgba(0,0,0,.5);transition:transform .82s cubic-bezier(.55,0,.85,.35), opacity .82s ease}
 </style>
 </head>
 <body>
@@ -196,10 +199,9 @@ function renderGift(g){
   const leftBadge = (g.total>1 && typeof g.left==='number')
     ? '<div class="gleft">剩 '+g.left+' / '+g.total+' 件</div>' : '';
   $('#view').innerHTML=`
-    ${g.image?`<img src="${g.image}" style="max-height:38vh;max-width:64vw;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.55);object-fit:contain">`:''}
-    <div class="pz" style="margin-top:${g.image?'22px':'0'}">${g.name||''}</div>
-    ${g.desc?`<div class="gmeta">${g.desc}</div>`:''}
-    ${g.sponsor?`<div class="gsponsor">贊助：${g.sponsor}${g.chapter?' · '+g.chapter+' Chapter':''}</div>`:''}
+    ${g.image?`<img src="${g.image}" style="max-height:66vh;max-width:82vw;border-radius:14px;box-shadow:0 22px 60px rgba(0,0,0,.6);object-fit:contain">`:''}
+    ${g.image?'':`<div class="pz">${g.name||''}</div>`}
+    ${g.image?'':(g.desc?`<div class="gmeta">${g.desc}</div>`:'' + (g.sponsor?`<div class="gsponsor">贊助：${g.sponsor}${g.chapter?' · '+g.chapter+' Chapter':''}</div>`:''))}
     ${leftBadge}
   `;
 }
@@ -419,12 +421,15 @@ function bingoMode(mode){
 function bingoSound(){
   if(!ac) return;
   try{
-    noise(.14,.20);
-    tone(150,.45,'sine',.26);
-    tone(72,.7,'sine',.20);
-    setTimeout(()=>tone(1046,.16,'triangle',.10),70);
-    setTimeout(()=>tone(1568,.22,'triangle',.08),150);
-    setTimeout(()=>tone(2093,.18,'sine',.05),240);
+    noise(.26,.28);
+    tone(96,.9,'sine',.34);
+    tone(140,.5,'triangle',.18);
+    setTimeout(()=>tone(70,.8,'sine',.22),40);
+    setTimeout(()=>tone(1046,.18,'triangle',.12),60);
+    setTimeout(()=>tone(1318,.18,'triangle',.11),130);
+    setTimeout(()=>tone(1568,.20,'triangle',.11),200);
+    setTimeout(()=>tone(2093,.26,'triangle',.10),280);
+    setTimeout(()=>tone(2637,.30,'sine',.07),370);
   }catch(e){}
 }
 function bingoRender(list, last, silent){
@@ -433,19 +438,45 @@ function bingoRender(list, last, silent){
   if(!tiles||!num) return;
   document.getElementById('bCount').textContent='已抽 '+list.length+' / 100';
   var show = list.length>24 ? list.slice(list.length-24) : list;
+  var animating = (last!=null && !silent && last!==__bingoLast);
   tiles.innerHTML = show.map(function(n){
-    return '<div class="btile'+(n===last?' new':'')+'">'+String(n).padStart(2,'0')+'</div>';
+    var isNew = (n===last && animating);
+    return '<div class="btile'+(isNew?' pending':'')+'">'+String(n).padStart(2,'0')+'</div>';
   }).join('');
   if(last==null){ num.className='idle'; num.textContent='BINGO'; return; }
-  if(silent || last===__bingoLast){ num.className=''; num.textContent=last; __bingoLast=last; return; }
+  if(!animating){ num.className=''; num.textContent=last; __bingoLast=last; return; }
   __bingoLast=last;
   bingoSound();
+  bingoFly(last);
   num.className=''; num.textContent=last;
   num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
   var ring=document.getElementById('bRing');
   ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
   var rays=document.getElementById('bRays');
   rays.classList.remove('go'); void rays.offsetWidth; rays.classList.add('go');
+  setTimeout(function(){
+    var el=tiles.querySelector('.btile.pending');
+    if(el){ el.classList.remove('pending'); el.classList.add('new'); }
+  }, 800);
+}
+function bingoFly(n){
+  var numEl=document.getElementById('bNum');
+  var tiles=document.getElementById('bTiles');
+  if(!numEl||!tiles) return;
+  var a=numEl.getBoundingClientRect(), b=tiles.getBoundingClientRect();
+  var el=document.createElement('div');
+  el.className='flynum';
+  el.textContent=String(n).padStart(2,'0');
+  el.style.left=(a.left+a.width/2)+'px';
+  el.style.top=(a.top+a.height/2)+'px';
+  document.body.appendChild(el);
+  var dx=(b.left+b.width/2)-(a.left+a.width/2);
+  var dy=(b.top+Math.min(60,b.height/2))-(a.top+a.height/2);
+  setTimeout(function(){
+    el.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.16)';
+    el.style.opacity='0.12';
+  }, 40);
+  setTimeout(function(){ el.remove(); }, 1100);
 }
 
 loadState();
