@@ -277,10 +277,16 @@ function render(){
 
   const h=$('#history');
   h.innerHTML = S.log.length? S.log.slice().reverse().map(l=>
-    `<div class="row"><div><b>枱 ${l.t} · ${l.n} 號</b> <span class="muted">${l.c}</span> <span class="tag">${l.prize}</span></div>
-     <div style="display:flex;gap:6px;align-items:center"><span class="small muted">${new Date(l.at).toLocaleString('zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</span><button class="btn bad" data-rel="${l.id}" style="padding:5px 9px;font-size:12px">放回</button></div></div>`
+    `<div class="row"><div><b>枱 ${l.t} · ${l.n} 號</b> <span class="muted">${l.c}</span> <span class="tag">${l.prize}</span>${l.claimed?' <span class="tag" style="background:#12805c;color:#fff">✓ 已領取</span>':''}</div>
+     <div style="display:flex;gap:6px;align-items:center"><span class="small muted">${new Date(l.at).toLocaleString('zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</span><button class="btn" data-claim="${l.id}" style="padding:5px 9px;font-size:12px;${l.claimed?'background:#12805c;color:#fff;border-color:#12805c':'background:#fff;color:#12805c;border-color:#bfe8d6'}">${l.claimed?'已領取（按一下回復）':'領取'}</button><button class="btn bad" data-rel="${l.id}" style="padding:5px 9px;font-size:12px">放回</button></div></div>`
   ).join('') : '<div class="small muted">未有紀錄</div>';
-  $$('[data-rel]',h).forEach(b=>b.onclick=()=>release(b.dataset.rel));
+  h.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>release(b.dataset.rel));
+  h.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{
+    const rec=S.log.find(x=>x.id===b.dataset.claim);
+    if(!rec) return;
+    rec.claimed=!rec.claimed; save(); render();
+    if(ch) ch.postMessage({type:'log', log:S.log});
+  });
   const wc=$('#winCount'); if(wc) wc.textContent = S.log.length? '（'+S.log.length+'）' : '';
 
   const gl=$('#giftList');
