@@ -149,7 +149,7 @@
   RT.init({ room: ROOM, onStatus: function(ok){ conn.textContent = ok? '● 已連線，電視會即時跟隨' : '連線中…（重試）'; } });
 
   /* 進入 Bingo 控制台 = 電視切去 Bingo */
-  setTimeout(function(){ try{ RT.send({type:'mode', m:'bingo'}, true); }catch(e){} }, 900);
+  setTimeout(function(){ try{ RT.send({type:'mode', m:'bingo', t:Date.now()}, true); }catch(e){} }, 900);
 
   document.getElementById('btnUndo').onclick=function(){
     if(!list.length) return;

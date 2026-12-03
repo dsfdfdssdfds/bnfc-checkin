@@ -171,8 +171,9 @@ function handleRemote(raw, opt){
   opt=opt||{};
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
   var __notStarted = (function(){ var el=document.getElementById('start'); return !!(el && !el.classList.contains('hidden')); })();
-  if((m.type==='mode'||m.type==='gift') && m.t){
-    if(m.t < __lastTs) return;      // 舊嘅保留訊息，唔好蓋過新狀態
+  if(m.type==='mode'||m.type==='gift'){
+    if(!m.t) return;                 // 舊格式殘留訊息，一律忽略
+    if(m.t < __lastTs) return;       // 比目前已套用嘅更舊：忽略
     __lastTs = m.t;
   }
   if(m.type==='mode' || m.type==='bingo'){
