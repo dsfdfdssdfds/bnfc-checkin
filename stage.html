@@ -125,8 +125,8 @@
   <div class="hint">按 Esc 可以離開全螢幕</div>
 </div>
 
-<script src="mqtt.min.js"></script>
-<script src="rt.js"></script>
+<script src="/mqtt.min.js"></script>
+<script src="/rt.js"></script>
 <script>
 (function(){
 'use strict';
@@ -193,7 +193,7 @@ function renderGift(g){
     ${g.desc?`<div class="ch" style="margin-top:12px;font-size:clamp(18px,1.8vw,26px)">${g.desc}</div>`:''}
   `;
 }
-fetch('entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
+fetch('/entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
 function startSpin(prize, ms){
   stopSpin(); startRoll();
   spinStartAt=Date.now();

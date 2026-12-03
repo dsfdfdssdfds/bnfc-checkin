@@ -153,8 +153,8 @@
 </main>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
-<script src="mqtt.min.js"></script>
-<script src="rt.js"></script>
+<script src="/mqtt.min.js"></script>
+<script src="/rt.js"></script>
 <script>
 (function(){
 'use strict';
@@ -419,7 +419,7 @@ $('#btnStage').onclick=()=>window.open('stage.html?v=9','bnfc-stage','width=1280
 $('#btnStage2').onclick=()=>window.open('stage.html?v=9','bnfc-stage','width=1280,height=800');
 
 /* init */
-fetch('entries.json').then(r=>r.json()).then(list=>{
+fetch('/entries.json').then(r=>r.json()).then(list=>{
   ENTRIES=list.map(x=>({t:String(x.t), n:Number(x.n), c:x.c}));
   load();
   const last=S.log[S.log.length-1];
