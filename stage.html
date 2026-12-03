@@ -164,6 +164,7 @@ function handleRemote(raw, opt){
     if(m.type==='mode'){ bingoMode(m.m||'draw'); return; }
     bingoMode('bingo'); bingoRender(m.list||[], m.last, !!opt.retained); return;
   }
+  if(m.type==='gift'){ lastGift=m.gift; if(!spinTimer) renderGift(m.gift); return; }
   if(opt.retained && bootDone) return;   // 重連時唔好被舊嘅保留訊息蓋過現況
   if(seenBefore(m.id||opt.mid)) return;
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
