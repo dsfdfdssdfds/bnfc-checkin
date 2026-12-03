@@ -3,7 +3,7 @@
 <head>
 <script>/* bnfc_ver_guard */
 (function(){
-  var V='12', K='bnfc_ver_draw';
+  var V='13', K='bnfc_ver_draw';
   try{
     if(localStorage.getItem(K)!==V && !/[?&]v=/.test(location.search)){
       localStorage.setItem(K,V);
@@ -85,11 +85,23 @@
   .drawrow .drawbtn{flex:1;padding:18px;font-size:19px}
   .drawbtn.ready{background:linear-gradient(135deg,#ff6b6b,#e23d3d);color:#fff;animation:readyPulse 1s ease-in-out infinite}
   @keyframes readyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+  .wrow{padding:11px 0;border-bottom:1px solid #eef0f7}
+  .wrow:last-child{border-bottom:0}
+  .wmain{font-size:14px;line-height:1.6}
+  .wmeta{display:flex;gap:16px;align-items:center;margin-top:9px;flex-wrap:wrap}
+  .sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;-webkit-user-select:none;user-select:none}
+  .sw input{position:absolute;opacity:0;width:0;height:0}
+  .sw-track{width:48px;height:27px;border-radius:99px;background:#e4e8f2;border:1.5px solid #ccd3e6;position:relative;transition:background .18s,border-color .18s;flex:0 0 auto}
+  .sw-knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(20,30,70,.28);transition:left .18s}
+  .sw input:checked + .sw-track{background:#12805c;border-color:#12805c}
+  .sw input:checked + .sw-track .sw-knob{left:23px}
+  .sw-txt{font-weight:800;font-size:14px;color:#0f6b4d}
+  .lnk{background:none;border:0;padding:0;margin:0;color:#9aa2b8;font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 </style>
 </head>
 <body>
 <header>
-  <div><div class="t">BNFC 晚宴抽獎</div><div class="s">控制台 · v12</div></div>
+  <div><div class="t">BNFC 晚宴抽獎</div><div class="s">控制台 · v13</div></div>
   <div style="display:flex;gap:8px;align-items:center">
     <a class="btn" href="/draw/" style="padding:8px 12px;font-size:13px;text-decoration:none">抽獎</a>
     <a class="btn ghost" href="/bingo/" style="padding:8px 12px;font-size:13px;text-decoration:none">Bingo</a>
@@ -100,7 +112,7 @@
 <main>
   <section id="gate">
     <div class="card" style="text-align:center">
-      <div class="muted small">輸入 4 位 PIN</div>
+      <div class="muted small">抽獎控制台 · 輸入 4 位 PIN</div>
       <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
       <div id="pinErr" class="small" style="color:var(--bad);height:18px"></div>
       <div class="pinpad" id="pad">
@@ -235,8 +247,10 @@ const prizeById=id=>S.prizes.find(p=>p.id===id);
 const prizeUsed=id=>S.log.filter(l=>l.prizeId===id).length;
 
 function show(id){ ['gate','app'].forEach(v=>$('#'+v).classList.toggle('hidden', v!==id)); }
+/* 抽獎控制台自己有 PIN，唔會沿用報到頁嘅解鎖 */
+const DRAW_UNLOCK='bnfc_pin_console_until';
 try{
-  var __u = Number(localStorage.getItem('bnfc_unlock_until')||0);
+  var __u = Number(localStorage.getItem(DRAW_UNLOCK)||0);
   if(__u && Date.now() < __u){ show('app'); }
 }catch(e){}
 
@@ -248,7 +262,7 @@ $('#pad').addEventListener('click',e=>{
   if(k==='clear') pin=''; else if(k==='del') pin=pin.slice(0,-1); else if(pin.length<4) pin+=k;
   $$('#dots i').forEach((d,i)=>d.classList.toggle('on',i<pin.length));
   if(pin.length===4){
-    if(pin==='2026'){ pin=''; $('#dots i').forEach(d=>d.classList.remove('on')); try{ localStorage.setItem('bnfc_unlock_until', String(Date.now()+43200000)); }catch(e){} show('app'); render();
+    if(pin==='2016'||pin==='2026'){ pin=''; $('#pinErr').textContent=''; $('#dots i').forEach(d=>d.classList.remove('on')); try{ localStorage.setItem(DRAW_UNLOCK, String(Date.now()+43200000)); }catch(e){} show('app'); render();
       try{ if('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(()=>{}); }catch(e){}
     }
     else { $('#pinErr').textContent='PIN 不正確'; pin=''; $$('#dots i').forEach(d=>d.classList.remove('on')); }
@@ -276,15 +290,23 @@ function render(){
   }
 
   const h=$('#history');
-  h.innerHTML = S.log.length? S.log.slice().reverse().map(l=>
-    `<div class="row" style="display:block"><div><b>枱 ${l.t} · ${l.n} 號</b> <span class="muted">${l.c}</span> <span class="tag">${l.prize}</span>${l.claimed?' <span class="tag" style="background:#12805c;color:#fff">✓ 已領取</span>':''}</div>
-     <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="small muted">${new Date(l.at).toLocaleString('zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</span><button class="btn" data-claim="${l.id}" style="padding:6px 12px;font-size:12.5px;${l.claimed?'background:#12805c;color:#fff;border-color:#12805c':'background:#fff;color:#12805c;border-color:#bfe8d6'}">${l.claimed?'已領取（按一下回復）':'領取'}</button><button class="btn bad" data-rel="${l.id}" style="padding:6px 12px;font-size:12.5px">放回</button></div></div>`
-  ).join('') : '<div class="small muted">未有紀錄</div>';
+  h.innerHTML = S.log.length? S.log.slice().reverse().map(l=>{
+    const on=!!l.claimed;
+    const when=new Date(l.at).toLocaleString('zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+    return `<div class="wrow">
+      <div class="wmain"><b>枱 ${l.t} · ${l.n} 號</b> <span class="muted">${l.c}</span> <span class="tag">${l.prize}</span>${on?' <span class="tag" style="background:#12805c;color:#fff">✓ 已領取</span>':''}</div>
+      <div class="wmeta">
+        <span class="small muted">${when}</span>
+        <label class="sw"><input type="checkbox" data-claim="${l.id}"${on?' checked':''}><span class="sw-track"><span class="sw-knob"></span></span><span class="sw-txt">${on?'已領取':'領取'}</span></label>
+        <button class="lnk" data-rel="${l.id}">放回</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="small muted">未有紀錄</div>';
   h.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>release(b.dataset.rel));
-  h.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{
+  h.querySelectorAll('[data-claim]').forEach(b=>b.onchange=()=>{
     const rec=S.log.find(x=>x.id===b.dataset.claim);
     if(!rec) return;
-    rec.claimed=!rec.claimed; save(); render();
+    rec.claimed=!!b.checked; save(); render();
     if(ch) ch.postMessage({type:'log', log:S.log});
   });
   const wc=$('#winCount'); if(wc) wc.textContent = S.log.length? '（'+S.log.length+'）' : '';
