@@ -4,100 +4,86 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>BNFC BINGO · 設計示範</title>
+<title>BNFC BINGO · 設計示範 v2</title>
 <style>
-  :root{
-    --g:#12332A; --gold:#B8934A; --gold2:#E7C877; --cream:#FBF7EC;
-    --ink:#1b2233; --muted:#6b7390; --line:#e6e1d2;
-    --ok:#16925c; --bad:#b42318;
-  }
+  :root{--g:#12332A;--gold:#B8934A;--gold2:#E7C877;--cream:#FBF7EC;--ink:#1b2233;--muted:#6b7390;--line:#e6e1d2}
   *{box-sizing:border-box}
-  body{margin:0;background:#efeade;color:var(--ink);
-    font:16px/1.5 "Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif}
+  body{margin:0;background:#efeade;color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif}
   .top{background:var(--g);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .top b{font-size:16px;letter-spacing:.4px}
-  .top .tag{font-size:11.5px;color:#cfe0d7;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:3px 10px}
+  .tag{font-size:11.5px;color:#cfe0d7;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:3px 10px}
   .wrap{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:360px 1fr;gap:16px}
-  @media (max-width:900px){ .wrap{grid-template-columns:1fr} }
-
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}}
   .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
   .card h3{margin:0 0 10px;font-size:15px;color:var(--g)}
-  .hint{font-size:12px;color:var(--muted);line-height:1.7}
-
-  /* control grid */
   .grid100{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-  .grid100 button{
-    aspect-ratio:1/1;border-radius:10px;border:1.5px solid #d8d2bf;background:#fff;color:var(--g);
-    font:inherit;font-weight:800;font-size:15px;cursor:pointer;transition:.12s;
-  }
+  .grid100 button{aspect-ratio:1/1;border-radius:10px;border:1.5px solid #d8d2bf;background:#fff;color:var(--g);font:inherit;font-weight:800;font-size:15px;cursor:pointer;transition:.12s}
   .grid100 button:hover{border-color:var(--gold);background:#fffdf6}
   .grid100 button.drawn{background:#efeade;color:#a8a291;border-color:#ddd6c2;text-decoration:line-through;cursor:default}
-  .grid100 button.next{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,147,74,.18)}
   .ctrlrow{display:flex;gap:8px;margin-top:12px}
-  .btn{flex:1;border:1.5px solid var(--gold);background:var(--gold);color:#1a1a1a;border-radius:12px;
-    padding:13px;font:inherit;font-weight:800;cursor:pointer}
+  .btn{flex:1;border:1.5px solid var(--gold);background:var(--gold);color:#1a1a1a;border-radius:12px;padding:13px;font:inherit;font-weight:800;cursor:pointer}
   .btn.ghost{background:#fff;color:var(--g);border-color:#d8d2bf}
   .stat{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+  .hint{font-size:12px;color:var(--muted);line-height:1.7;margin-top:10px}
 
-  /* TV */
-  .tv{position:relative;container-type:size;background:radial-gradient(1200px 600px at 50% 0%, #17473a 0%, #0b1f19 55%, #07130f 100%);
-      border-radius:18px;overflow:hidden;border:1px solid #0e2b22;box-shadow:0 20px 50px rgba(10,20,16,.35);
-      aspect-ratio:16/9;display:flex;flex-direction:column}
-  .tv .brand{display:flex;justify-content:space-between;align-items:center;padding:2.4cqh 3cqw 0;color:#d9e6de;font-size:2.2cqh;letter-spacing:2px}
-  .tv .brand .gold{color:var(--gold2)}
+  /* ---------- TV ---------- */
+  .tv{position:relative;container-type:size;border-radius:18px;overflow:hidden;aspect-ratio:16/9;
+      border:1px solid #0e2b22;box-shadow:0 20px 50px rgba(10,20,16,.35);
+      background:#06110d url("https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/bingo-bg.jpg") center/cover no-repeat}
+  .tv::before{content:"";position:absolute;inset:0;
+      background:linear-gradient(180deg, rgba(5,16,12,.55) 0%, rgba(4,13,10,.86) 46%, rgba(3,9,7,.96) 100%)}
+  .tv::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 120px rgba(0,0,0,.75);pointer-events:none}
+  .tvinner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column}
+  .brand{display:flex;justify-content:space-between;align-items:center;padding:2.4cqh 3cqw 0;color:#e6f0ea;font-size:2.1cqh;letter-spacing:2px}
+  .brand .gold{color:var(--gold2)}
   .stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+  .kicker{position:absolute;top:4cqh;left:0;right:0;text-align:center;color:rgba(231,200,119,.85);
+      font-size:2cqh;letter-spacing:6px;text-transform:uppercase}
   .numwrap{position:relative;display:flex;align-items:center;justify-content:center}
-  .num{font-size:36cqh;font-weight:900;color:#fff;line-height:.9;
-       text-shadow:0 0 40px rgba(231,200,119,.55), 0 10px 30px rgba(0,0,0,.45)}
-  .num.idle{font-size:12cqh;color:rgba(255,255,255,.25);letter-spacing:6px}
+  .num{font-size:40cqh;font-weight:900;color:#fff;line-height:.9;
+       text-shadow:0 0 50px rgba(231,200,119,.6),0 12px 34px rgba(0,0,0,.5)}
+  .num.idle{font-size:11cqh;color:rgba(255,255,255,.28);letter-spacing:10px;font-weight:800}
   .num.pop{animation:pop .85s cubic-bezier(.2,1.5,.4,1) both}
-  @keyframes pop{
-    0%{transform:scale(.35) rotate(-6deg);opacity:0;filter:blur(6px)}
-    55%{transform:scale(1.12) rotate(1deg);opacity:1;filter:blur(0)}
-    75%{transform:scale(.98)}
-    100%{transform:scale(1)}
-  }
+  @keyframes pop{0%{transform:scale(.3) rotate(-7deg);opacity:0;filter:blur(8px)}
+    55%{transform:scale(1.14) rotate(1deg);opacity:1;filter:blur(0)}75%{transform:scale(.98)}100%{transform:scale(1)}}
   .ring{position:absolute;left:50%;top:50%;width:40px;height:40px;border-radius:50%;
-        border:4px solid rgba(231,200,119,.9);transform:translate(-50%,-50%) scale(.4);opacity:0}
-  .ring.go{animation:ring 1.1s ease-out both}
-  @keyframes ring{ 0%{transform:translate(-50%,-50%) scale(.4);opacity:.95} 100%{transform:translate(-50%,-50%) scale(7);opacity:0} }
-  .rays{position:absolute;left:50%;top:50%;width:min(60vw,760px);aspect-ratio:1/1;transform:translate(-50%,-50%);
-        background:conic-gradient(from 0deg, rgba(231,200,119,.35) 0 6deg, transparent 6deg 24deg);
-        -webkit-mask:radial-gradient(circle, #000 12%, transparent 62%);
-        mask:radial-gradient(circle, #000 12%, transparent 62%);opacity:0}
+      border:4px solid rgba(231,200,119,.95);transform:translate(-50%,-50%) scale(.4);opacity:0}
+  .ring.go{animation:ring 1.15s ease-out both}
+  @keyframes ring{0%{transform:translate(-50%,-50%) scale(.4);opacity:.95}100%{transform:translate(-50%,-50%) scale(8);opacity:0}}
+  .rays{position:absolute;left:50%;top:50%;width:min(70cqw,80cqh);aspect-ratio:1/1;transform:translate(-50%,-50%);
+      background:conic-gradient(from 0deg, rgba(231,200,119,.4) 0 6deg, transparent 6deg 24deg);
+      -webkit-mask:radial-gradient(circle,#000 12%,transparent 62%);mask:radial-gradient(circle,#000 12%,transparent 62%);opacity:0}
   .rays.go{animation:rays 1.2s ease-out both}
-  @keyframes rays{0%{opacity:.85;transform:translate(-50%,-50%) scale(.3) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.4) rotate(22deg)}}
+  @keyframes rays{0%{opacity:.9;transform:translate(-50%,-50%) scale(.3) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5) rotate(24deg)}}
   .sparks{position:absolute;inset:0;pointer-events:none}
-  .spark{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:var(--gold2);
-    box-shadow:0 0 12px rgba(231,200,119,.9);opacity:0}
-  .spark.go{animation:fly .95s ease-out both}
-  @keyframes fly{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}
-                 100%{opacity:0;transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2)}}
+  .spark{position:absolute;left:50%;top:50%;width:.9cqh;height:.9cqh;border-radius:50%;background:var(--gold2);
+      box-shadow:0 0 .8cqh rgba(231,200,119,.9);opacity:0}
+  .spark.go{animation:fly 1s ease-out both}
+  @keyframes fly{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2)}}
 
-  .boardwrap{padding:0 3cqw 2.4cqh}
-  .board10{display:grid;grid-template-columns:repeat(10,1fr);gap:.6cqw}
-  .board10 div{height:4cqh;border-radius:.7cqh;background:rgba(255,255,255,.06);color:rgba(255,255,255,.28);
-    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:2.2cqh;
-    border:1px solid rgba(255,255,255,.06);transition:.25s}
-  .board10 div.on{background:linear-gradient(180deg,#E7C877,#B8934A);color:#0d241d;border-color:#E7C877;
-    box-shadow:0 0 14px rgba(231,200,119,.45);transform:scale(1.02)}
-  .board10 div.last{animation:lastpulse 1.4s ease-out 1}
-  @keyframes lastpulse{0%{box-shadow:0 0 0 0 rgba(231,200,119,.9)}100%{box-shadow:0 0 0 18px rgba(231,200,119,0)}}
+  /* drawn numbers strip */
+  .strip{position:relative;padding:0 3cqw 2.6cqh}
+  .strip .lab{display:flex;justify-content:space-between;align-items:center;color:rgba(230,240,234,.75);font-size:1.9cqh;margin-bottom:1.2cqh}
+  .tiles{display:flex;flex-wrap:wrap;gap:1.1cqh;justify-content:center;min-height:7.4cqh;align-content:flex-start}
+  .tile{width:7.4cqh;height:7.4cqh;border-radius:1.2cqh;display:flex;align-items:center;justify-content:center;
+      font-weight:900;font-size:3.3cqh;color:#0d241d;background:linear-gradient(180deg,#F3DDA4,#D8B166);
+      box-shadow:0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.55)}
+  .tile.new{animation:tilein .6s cubic-bezier(.2,1.4,.4,1) both, glow 1.8s ease-out 1}
+  @keyframes tilein{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+  @keyframes glow{0%{box-shadow:0 0 0 0 rgba(231,200,119,.85),0 6px 16px rgba(0,0,0,.35)}100%{box-shadow:0 0 0 22px rgba(231,200,119,0),0 6px 16px rgba(0,0,0,.35)}}
+  .tiles .empty{color:rgba(255,255,255,.35);font-size:2cqh;letter-spacing:2px;align-self:center}
 
   .foot{max-width:1240px;margin:0 auto 28px;padding:0 16px;color:#6b7390;font-size:12px;line-height:1.8}
-  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
-  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--gold);margin-right:5px}
 </style>
 </head>
 <body>
 <div class="top">
   <b>BNFC 12 周年晚宴 · BINGO</b>
-  <span class="tag">設計示範 v1（未接駁後台）</span>
-  <span class="tag">深綠 · 金色，跟報到系統同一套</span>
+  <span class="tag">設計示範 v2 · 官方背景</span>
+  <span class="tag">電視只顯示已抽號碼</span>
 </div>
 
 <div class="wrap">
-  <!-- control -->
   <div class="card">
     <h3>控制台（管理員）</h3>
     <div class="grid100" id="pad"></div>
@@ -106,111 +92,98 @@
       <button class="btn" id="btnAuto">自動示範</button>
     </div>
     <div class="stat" id="stat">已抽 0 / 100</div>
-    <div class="hint" style="margin-top:10px">
-      正式版：管理員喺 1–100 直接撳號碼，電視即時爆炸揭號；抽過嘅號碼會變灰，不能重抽。<br>
-      可按「重設」開始新一局（正式版會要 PIN）。
-    </div>
+    <div class="hint">正式版：管理員撳 1–100 任何一個號碼 → 電視即時爆炸揭號；抽過會變灰，不能重抽。</div>
     <div class="ctrlrow"><button class="btn ghost" id="btnReset" style="flex:1">重設這一局</button></div>
   </div>
 
-  <!-- tv -->
   <div>
     <div class="tv">
-      <div class="brand"><span class="gold">BNFC 閃爍輝煌 12 周年</span><span id="tvCount">已抽 0 / 100</span></div>
-      <div class="stage" id="stage">
-        <div class="rays" id="rays"></div>
-        <div class="ring" id="ring"></div>
-        <div class="numwrap"><div class="num idle" id="num">BINGO</div></div>
-        <div class="sparks" id="sparks"></div>
+      <div class="tvinner">
+        <div class="brand"><span class="gold">BNFC 閃爍輝煌 12 周年 · 金像獎頒獎禮</span><span id="tvCount">已抽 0 / 100</span></div>
+        <div class="stage" id="stage">
+          <div class="kicker" id="kicker">B I N G O</div>
+          <div class="rays" id="rays"></div>
+          <div class="ring" id="ring"></div>
+          <div class="numwrap"><div class="num idle" id="num">BINGO</div></div>
+          <div class="sparks" id="sparks"></div>
+        </div>
+        <div class="strip">
+          <div class="lab"><span>已抽出號碼</span><span id="lastLabel"></span></div>
+          <div class="tiles" id="tiles"><div class="empty">等待抽號…</div></div>
+        </div>
       </div>
-      <div class="boardwrap"><div class="board10" id="board"></div></div>
     </div>
-    <div class="legend">
-      <span><i class="dot"></i>已抽出號碼</span>
-      <span>最新號碼會有金色脈衝</span>
-      <span>每個號碼：放大爆開 → 光環 → 金色碎片 → 落格</span>
+    <div class="foot">
+      電視用官方海報做底，只會逐個顯示「已抽到」的號碼；號碼會由中間爆出，然後落入下面金色格。
+      正式版會加 PIN、與投影機即時同步、重設與匯出紀錄。
     </div>
   </div>
-</div>
-
-<div class="foot">
-  這是設計示範頁，只用來睇效果：左邊是管理員控制台（1–100），右邊是電視畫面。
-  正式版會加入：PIN 保護、抽獎紀錄、與投影機同步、避免重抽、可匯出結果。
 </div>
 
 <script>
 (function(){
-  var drawn = new Set();
-  var last = null;
-  var pad = document.getElementById('pad');
-  var board = document.getElementById('board');
-  var numEl = document.getElementById('num');
-  var ring = document.getElementById('ring');
-  var rays = document.getElementById('rays');
-  var sparks = document.getElementById('sparks');
-  var stat = document.getElementById('stat');
-  var tvCount = document.getElementById('tvCount');
-  var autoTimer = null;
+  var drawn=[], pad=document.getElementById('pad'), tiles=document.getElementById('tiles');
+  var num=document.getElementById('num'), ring=document.getElementById('ring'), rays=document.getElementById('rays');
+  var sparks=document.getElementById('sparks'), stat=document.getElementById('stat'), tvCount=document.getElementById('tvCount');
+  var kicker=document.getElementById('kicker'), lastLabel=document.getElementById('lastLabel'), autoTimer=null;
 
   for (var i=1;i<=100;i++){
-    var b=document.createElement('button');
-    b.textContent=i; b.dataset.n=i;
+    var b=document.createElement('button'); b.textContent=i; b.dataset.n=i;
     b.onclick=function(){ draw(Number(this.dataset.n)); };
     pad.appendChild(b);
-    var d=document.createElement('div'); d.textContent=i; d.dataset.n=i; board.appendChild(d);
   }
 
   function draw(n){
-    if (drawn.has(n)) return;
-    drawn.add(n); last=n;
-    numEl.classList.remove('idle');
-    numEl.textContent=n;
-    numEl.classList.remove('pop'); void numEl.offsetWidth; numEl.classList.add('pop');
+    if (drawn.indexOf(n)>=0) return;
+    drawn.push(n);
+    pad.querySelector('button[data-n="'+n+'"]').classList.add('drawn');
+
+    num.classList.remove('idle'); num.textContent=n;
+    num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
     ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
     rays.classList.remove('go'); void rays.offsetWidth; rays.classList.add('go');
     burst();
-    var pb=pad.querySelector('button[data-n="'+n+'"]'); if(pb) pb.classList.add('drawn');
-    var bd=board.querySelector('div[data-n="'+n+'"]');
-    if(bd){ bd.classList.add('on');
-      board.querySelectorAll('.last').forEach(function(x){x.classList.remove('last')});
-      bd.classList.add('last');
-    }
-    stat.textContent='已抽 '+drawn.size+' / 100';
-    tvCount.textContent='已抽 '+drawn.size+' / 100';
+
+    kicker.textContent='第 '+drawn.length+' 個號碼';
+    stat.textContent='已抽 '+drawn.length+' / 100';
+    tvCount.textContent='已抽 '+drawn.length+' / 100';
+    lastLabel.textContent='最新：'+n;
+
+    if (tiles.querySelector('.empty')) tiles.innerHTML='';
+    tiles.querySelectorAll('.new').forEach(function(x){x.classList.remove('new')});
+    var t=document.createElement('div'); t.className='tile new'; t.textContent=String(n).padStart(2,'0');
+    tiles.appendChild(t);
   }
 
   function burst(){
     sparks.innerHTML='';
-    for (var i=0;i<16;i++){
+    for (var i=0;i<18;i++){
       var s=document.createElement('i'); s.className='spark';
-      var a=(Math.PI*2/16)*i + Math.random()*0.2;
-      var dist=140+Math.random()*160;
-      s.style.setProperty('--dx', (Math.cos(a)*dist).toFixed(0)+'px');
-      s.style.setProperty('--dy', (Math.sin(a)*dist).toFixed(0)+'px');
+      var a=(Math.PI*2/18)*i + Math.random()*.2, dist=26+Math.random()*22;
+      s.style.setProperty('--dx',(Math.cos(a)*dist).toFixed(1)+'cqh');
+      s.style.setProperty('--dy',(Math.sin(a)*dist).toFixed(1)+'cqh');
       s.style.animationDelay=(i*8)+'ms';
       sparks.appendChild(s);
-      (function(el){ requestAnimationFrame(function(){ el.classList.add('go'); }); })(s);
+      (function(el){requestAnimationFrame(function(){el.classList.add('go')})})(s);
     }
   }
 
   document.getElementById('btnRand').onclick=function(){
-    var left=[]; for (var i=1;i<=100;i++) if(!drawn.has(i)) left.push(i);
-    if (!left.length) return;
-    draw(left[Math.floor(Math.random()*left.length)]);
+    var left=[]; for (var i=1;i<=100;i++) if(drawn.indexOf(i)<0) left.push(i);
+    if(!left.length) return; draw(left[Math.floor(Math.random()*left.length)]);
   };
-
   document.getElementById('btnAuto').onclick=function(){
-    if (autoTimer){ clearInterval(autoTimer); autoTimer=null; this.textContent='自動示範'; return; }
+    if(autoTimer){clearInterval(autoTimer);autoTimer=null;this.textContent='自動示範';return;}
     this.textContent='停止示範';
-    autoTimer=setInterval(function(){ document.getElementById('btnRand').click(); }, 1400);
+    autoTimer=setInterval(function(){document.getElementById('btnRand').click();},1400);
   };
-
   document.getElementById('btnReset').onclick=function(){
-    drawn.clear(); last=null;
-    numEl.className='num idle'; numEl.textContent='BINGO';
-    pad.querySelectorAll('button').forEach(function(b){ b.classList.remove('drawn'); });
-    board.querySelectorAll('div').forEach(function(d){ d.classList.remove('on','last'); });
-    stat.textContent='已抽 0 / 100'; tvCount.textContent='已抽 0 / 100';
+    drawn=[];
+    num.className='num idle'; num.textContent='BINGO';
+    kicker.textContent='B I N G O';
+    pad.querySelectorAll('button').forEach(function(b){b.classList.remove('drawn')});
+    tiles.innerHTML='<div class="empty">等待抽號…</div>';
+    stat.textContent='已抽 0 / 100'; tvCount.textContent='已抽 0 / 100'; lastLabel.textContent='';
   };
 })();
 </script>
