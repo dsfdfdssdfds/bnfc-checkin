@@ -64,12 +64,12 @@
 #bingoScene{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
   background:#06110d url("https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/bingo-bg.jpg") center 18%/cover no-repeat;color:#fff}
 #bingoScene.on{display:flex}
-#bingoScene::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,16,12,.15) 0%,rgba(5,16,12,.55) 30%,rgba(4,13,10,.88) 58%,rgba(3,9,7,.97) 100%)}
+#bingoScene::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,16,12,.55) 0%,rgba(5,16,12,.74) 34%,rgba(4,13,10,.92) 60%,rgba(3,9,7,.98) 100%)}
 #bingoScene::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 160px rgba(0,0,0,.8);pointer-events:none}
-#bingoScene .bhead{position:relative;z-index:2;display:flex;justify-content:space-between;padding:3.2vh 4vw 0;font-size:1.9vh;letter-spacing:2px;color:#e6f0ea}
+#bingoScene .bhead{position:relative;z-index:2;display:flex;justify-content:space-between;padding:3.2vh 4vw 0;font-size:1.9vh;letter-spacing:2px;color:#e6f0ea;text-shadow:0 2px 10px rgba(0,0,0,.9)}
 #bingoScene .bhead .gold{color:#E7C877}
 #bingoScene .bmain{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center}
-#bNum{font-size:38vh;font-weight:900;line-height:.9;text-shadow:0 0 60px rgba(231,200,119,.6),0 14px 40px rgba(0,0,0,.5);transition:opacity .2s}
+#bNum{font-size:34vh;font-weight:900;line-height:.9;text-shadow:0 0 60px rgba(231,200,119,.6),0 14px 40px rgba(0,0,0,.5);transition:opacity .2s}
 #bNum.idle{font-size:10vh;color:rgba(255,255,255,.3);letter-spacing:10px}
 #bNum.pop{animation:bpop .85s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes bpop{0%{transform:scale(.3) rotate(-7deg);opacity:0;filter:blur(8px)}55%{transform:scale(1.14) rotate(1deg);opacity:1;filter:blur(0)}75%{transform:scale(.98)}100%{transform:scale(1)}}
