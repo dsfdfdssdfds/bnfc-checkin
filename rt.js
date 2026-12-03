@@ -1,4 +1,5 @@
-/* BNFC realtime: MQTT over WebSocket（即時推送）+ ntfy 後備 */
+/* BNFC realtime: 同時連三個 MQTT broker，任何一部機都能互通
+ * （避免控制台與大螢幕各自連到不同 broker，訊息互不相通） */
 (function () {
   'use strict';
   var BROKERS = [
@@ -8,42 +9,48 @@
   ];
   var room = 'default';
   var onMsg = null, onStatus = null;
-  var client = null, bi = 0, connected = false, started = false;
+  var clients = [];
+  var connectedCount = 0;
+  var started = false;
+  var recent = {};
+  var retryTimers = [];
 
   function topic() { return 'bnfc/rt/' + room; }
-  function status() { try { if (onStatus) onStatus(connected); } catch (e) {} }
+  function status() { try { if (onStatus) onStatus(connectedCount > 0); } catch (e) {} }
 
-  function connect() {
-    if (!window.mqtt) { setTimeout(connect, 1000); return; }
-    if (client) { try { client.end(true); } catch (e) {} client = null; }
-    var url = BROKERS[Math.abs(bi) % BROKERS.length];
+  function deliver(payload) {
+    var now = Date.now();
+    var t = recent[payload];
+    if (t && now - t < 4000) return;
+    recent[payload] = now;
+    if (onMsg) { try { onMsg(payload, { retained: false }); } catch (e) {} }
+  }
+
+  function connectOne(url, idx) {
+    if (!window.mqtt) { setTimeout(function () { connectOne(url, idx); }, 1000); return; }
     var c;
     try {
       c = window.mqtt.connect(url, {
-        clientId: 'bnfc' + Math.random().toString(16).slice(2, 10),
+        clientId: 'bnfc' + Math.random().toString(16).slice(2, 10) + idx,
         clean: true,
         reconnectPeriod: 0,
-        connectTimeout: 7000,
+        connectTimeout: 8000,
         keepalive: 30
       });
-    } catch (e) { bi++; setTimeout(connect, 1500); return; }
-    client = c;
-    var ok = false;
+    } catch (e) { return; }
+    clients[idx] = c;
+
     c.on('connect', function () {
-      ok = true; connected = true; status();
       c.subscribe(topic(), { qos: 1 });
+      if (!c.__counted) { c.__counted = true; connectedCount++; status(); }
     });
-    c.on('message', function (t, payload, packet) {
-      if (!onMsg) return;
-      try { onMsg(payload.toString(), { retained: !!(packet && packet.retain) }); } catch (e) {}
-    });
+    c.on('message', function (t, payload) { deliver(payload.toString()); });
     c.on('error', function () {});
     c.on('close', function () {
-      connected = false; status();
+      if (c.__counted) { c.__counted = false; connectedCount = Math.max(0, connectedCount - 1); status(); }
       try { c.end(true); } catch (e) {}
-      if (client === c) client = null;
-      if (!ok) bi++;
-      setTimeout(connect, 1200);
+      clearTimeout(retryTimers[idx]);
+      retryTimers[idx] = setTimeout(function () { connectOne(url, idx); }, 3000);
     });
   }
 
@@ -52,23 +59,18 @@
       room = (opt && opt.room) || 'default';
       onMsg = opt && opt.onMessage;
       onStatus = opt && opt.onStatus;
-      if (!started) { started = true; connect(); }
+      if (started) return;
+      started = true;
+      BROKERS.forEach(function (u, i) { connectOne(u, i); });
     },
     send: function (payload, retain) {
-      payload.id = payload.id || ('m' + Date.now().toString(36) + Math.random().toString(16).slice(2, 6));
-      payload.time = Math.floor(Date.now() / 1000);
-      var body = JSON.stringify(payload);
-      var sent = false;
-      if (client && client.connected) {
-        try { client.publish(topic(), body, { qos: 1, retain: !!retain }); sent = true; } catch (e) {}
+      var body = typeof payload === 'string' ? payload : JSON.stringify(payload);
+      for (var i = 0; i < clients.length; i++) {
+        var c = clients[i];
+        if (!c) continue;
+        try { c.publish(topic(), body, { qos: retain ? 1 : 0, retain: !!retain }); } catch (e) {}
       }
-      /* ntfy 後備：同一個 id，顯示屏會去重 */
-      try {
-        fetch('https://ntfy.sh/' + room, { method: 'POST', body: body, headers: { 'Content-Type': 'text/plain' } }).catch(function () {});
-      } catch (e) {}
-      return sent;
     },
-    isConnected: function () { return connected; },
-    room: function () { return room; }
+    status: function () { return connectedCount > 0; }
   };
 })();
