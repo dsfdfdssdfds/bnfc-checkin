@@ -143,8 +143,15 @@
     if(!list.length) return;
     list.pop(); save(); render(); push(list[list.length-1]||null);
   };
+  var resetArm=false, resetTimer=null;
   document.getElementById('btnReset').onclick=function(){
-    if(!confirm('確定重設這一局？所有已抽號碼會清空（電視同步清空）。')) return;
+    var b=this;
+    if(!resetArm){
+      resetArm=true; b.textContent='再按一次確認重設';
+      resetTimer=setTimeout(function(){ resetArm=false; b.textContent='重設這一局'; }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer); resetArm=false; b.textContent='重設這一局';
     list=[]; save(); render(); push(null);
   };
 
