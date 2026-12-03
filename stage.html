@@ -406,6 +406,17 @@ function bingoMode(mode){
   else if(mode==='draw'){ sc.classList.remove('on'); }
   else { sc.classList.add('on'); }
 }
+function bingoSound(){
+  if(!ac) return;
+  try{
+    noise(.14,.20);
+    tone(150,.45,'sine',.26);
+    tone(72,.7,'sine',.20);
+    setTimeout(()=>tone(1046,.16,'triangle',.10),70);
+    setTimeout(()=>tone(1568,.22,'triangle',.08),150);
+    setTimeout(()=>tone(2093,.18,'sine',.05),240);
+  }catch(e){}
+}
 function bingoRender(list, last, silent){
   var tiles=document.getElementById('bTiles');
   var num=document.getElementById('bNum');
@@ -418,6 +429,7 @@ function bingoRender(list, last, silent){
   if(last==null){ num.className='idle'; num.textContent='BINGO'; return; }
   if(silent || last===__bingoLast){ num.className=''; num.textContent=last; __bingoLast=last; return; }
   __bingoLast=last;
+  bingoSound();
   num.className=''; num.textContent=last;
   num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
   var ring=document.getElementById('bRing');
