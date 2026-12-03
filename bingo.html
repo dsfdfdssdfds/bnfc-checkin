@@ -3,7 +3,7 @@
 <head>
 <script>/* bnfc_ver_guard */
 (function(){
-  var V='12', K='bnfc_ver_bingo';
+  var V='13', K='bnfc_ver_bingo';
   try{
     if(localStorage.getItem(K)!==V && !/[?&]v=/.test(location.search)){
       localStorage.setItem(K,V);
@@ -117,11 +117,11 @@
     else if(pin.length<4) pin+=k;
     dots();
     if(pin.length===4){
-      if(pin==='2026'){ gate.style.display='none'; try{ localStorage.setItem('bnfc_unlock_until', String(Date.now()+43200000)); }catch(e){} }
+      if(pin==='2016'||pin==='2026'){ document.getElementById('pinErr').textContent=''; gate.style.display='none'; try{ localStorage.setItem('bnfc_pin_console_until', String(Date.now()+43200000)); }catch(e){} }
       else { document.getElementById('pinErr').textContent='PIN 不正確'; pin=''; dots(); }
     }
   });
-  try{ var __u=Number(localStorage.getItem('bnfc_unlock_until')||0); if(__u && Date.now()<__u) gate.style.display='none'; }catch(e){}
+  try{ var __u=Number(localStorage.getItem('bnfc_pin_console_until')||0); if(__u && Date.now()<__u) gate.style.display='none'; }catch(e){}
 
   // grid
   for(var i=1;i<=100;i++){
