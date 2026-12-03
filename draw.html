@@ -314,7 +314,7 @@ function drawOne(extra){
   const __l2=Math.max(0,(p.total||0)-prizeUsed(p.id));
   pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
   pushRemote({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:__l2, image:p.image||''}}, true);
-  pushRemote({type:'spin', prize:label, ms:2400});
+  pushRemote({type:'spin', prize:label, ms:3600});
   const res=$('#lastResult');
   let done=false;
   function finish(){

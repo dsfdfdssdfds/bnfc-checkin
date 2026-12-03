@@ -158,7 +158,7 @@ const KEY='bnfc_draw_v1';
 const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const TOPIC=ROOM;
 const seen=new Set();
-let SYNC_READY=false, SPIN_MIN=2400, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
+let SYNC_READY=false, SPIN_MIN=3600, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
 function seenBefore(id){
   if(!id) return false;
   if(seen.has(id)) return true;
@@ -233,15 +233,22 @@ function startSpin(prize, ms){
   clearTimeout(resultTimer); resultTimer=null;
   $('#view').innerHTML='<div class="chTop" id="spCh"></div><div class="no pulse" id="spNo"></div><div class="tb" id="spTb"></div><div class="pz">'+prize+'</div>';
   const no=document.getElementById('spNo'), tb=document.getElementById('spTb'), ch=document.getElementById('spCh');
-  spinTimer=setInterval(()=>{
+  // 由快至慢：開頭約 55ms 一個，尾段放慢到約 380ms，最後一下明顯停住
+  const __t0=Date.now(), __total=Math.max(1500, ms||SPIN_MIN);
+  (function tick(){
+    const el=Date.now()-__t0;
+    const p=Math.min(1, el/__total);
     const e=ENTRIES[Math.floor(Math.random()*ENTRIES.length)];
     if(no) no.textContent=e.n;
     if(tb) tb.textContent='枱 '+e.t;
     if(ch) ch.textContent=e.c||'';
-  },100);
+    if(el>=__total){ stopSpin(); return; }
+    const delay = 55 + 330*Math.pow(p, 2.6);
+    spinTimer=setTimeout(tick, delay);
+  })();
   setTimeout(stopSpin, 12000);
 }
-function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); spinTimer=null; } }
+function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); clearTimeout(spinTimer); spinTimer=null; } }
 let SYNC_READY2=false;
 function startSync(){
   if(SYNC_READY2) return; SYNC_READY2=true; SYNC_READY=true;
