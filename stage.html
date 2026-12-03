@@ -48,7 +48,7 @@
   @keyframes zoomInOut{0%,100%{transform:scale(1)}45%{transform:scale(1.085)}}
 
   /* start overlay */
-  #start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  #start{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;justify-content:center;align-items:center;
     background:radial-gradient(800px 600px at 50% 45%, rgba(27,42,107,.55), rgba(4,6,18,.92));backdrop-filter:blur(2px)}
   #start h1{font-size:clamp(30px,3.4vw,52px);margin:0 0 10px;letter-spacing:3px}
   #start p{color:rgba(255,255,255,.65);margin:0 0 34px;font-size:clamp(15px,1.4vw,20px)}
@@ -148,8 +148,12 @@ function handleRemote(raw, opt){
   if(!SYNC_READY) return;
   opt=opt||{};
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
-  if(m.type==='mode'){ bingoMode(m.m||'draw'); return; }
-  if(m.type==='bingo'){ bingoMode('bingo'); bingoRender(m.list||[], m.last, !!opt.retained); return; }
+  var __notStarted = (function(){ var el=document.getElementById('start'); return !!(el && !el.classList.contains('hidden')); })();
+  if(m.type==='mode' || m.type==='bingo'){
+    if(__notStarted){ __pendingBingo = m; return; }
+    if(m.type==='mode'){ bingoMode(m.m||'draw'); return; }
+    bingoMode('bingo'); bingoRender(m.list||[], m.last, !!opt.retained); return;
+  }
   if(opt.retained && bootDone) return;   // 重連時唔好被舊嘅保留訊息蓋過現況
   if(seenBefore(m.id||opt.mid)) return;
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
@@ -380,6 +384,11 @@ $('#btnStartBig').onclick=()=>{
   initAudio();
   keepAwake();
   $('#start').classList.add('hidden');
+  if(__pendingBingo){
+    if(__pendingBingo.type==='bingo'){ bingoMode('bingo'); bingoRender(__pendingBingo.list||[], __pendingBingo.last, true); }
+    else { bingoMode(__pendingBingo.m||'draw'); }
+    __pendingBingo=null;
+  }
   loadState();
   confetti(80);
   tone(660,.25,'sine',.12);
@@ -389,7 +398,7 @@ $('#btnStartBig').onclick=()=>{
 
 
 /* ---------- BINGO ---------- */
-var __bingoLast=null;
+var __bingoLast=null, __pendingBingo=null;
 function bingoMode(mode){
   var sc=document.getElementById('bingoScene');
   if(!sc) return;

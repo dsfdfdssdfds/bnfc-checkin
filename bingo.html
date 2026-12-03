@@ -156,7 +156,7 @@
   };
 
   render();
-  setTimeout(function(){ try{ RT.send({type:'mode', m:'bingo'}, true); push(list[list.length-1]||null); }catch(e){} }, 1200);
+  setTimeout(function(){ push(list[list.length-1]||null); }, 1200);
 })();
 </script>
 </body>
