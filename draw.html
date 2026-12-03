@@ -299,6 +299,9 @@ function drawOne(extra){
   if(!p){ if(S.prizes[0]){ S.sel=S.prizes[0].id; p=S.prizes[0]; render(); } else { alert('未設定禮品'); return; } }
   const pool=remaining();
   if(!pool.length){ alert('已經抽完（名單冇剩）'); return; }
+  // 防止連按／重複觸發：2.5 秒內只准抽一次
+  if(window.__lastDrawAt && (Date.now()-window.__lastDrawAt) < 2500){ return; }
+  window.__lastDrawAt = Date.now();
   const used=prizeUsed(p.id);
   if(!extra && used>=p.total){
     const anyLeft=S.prizes.some(x=>prizeUsed(x.id)<x.total);
