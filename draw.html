@@ -205,6 +205,9 @@ function load(){
     S.prizes.forEach(function(p,i){ p.image='https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/prizes/z'+(i+1)+'.jpg'; });
   }
   S.drawn=S.drawn||{}; S.log=S.log||[]; S.sel=S.sel||S.prizes[0].id;
+  S.prizes.forEach(function(pp){
+    if(/^z\d+$/.test(pp.id)) pp.image='https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/prizes/z'+pp.id.slice(1)+'.jpg';
+  });
 }
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const remaining=()=>ENTRIES.filter(e=>!S.drawn[eid(e)]);
