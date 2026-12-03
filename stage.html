@@ -91,7 +91,8 @@
 #bSceneTag{position:relative;z-index:2;text-align:center;color:rgba(231,200,119,.85);font-size:1.8vh;letter-spacing:8px;padding-bottom:1vh}
 
 
-  .gmeta{margin-top:16px;font-size:clamp(20px,2vw,34px);color:#E7C877;letter-spacing:1px;font-weight:700}
+  .gmeta{margin-top:14px;font-size:clamp(17px,1.6vw,26px);color:#E7C877;letter-spacing:1px;font-weight:700;max-width:92vw;text-align:center}
+  .gslide{max-height:64vh;max-width:90vw;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.65);object-fit:contain}
   .gsponsor{margin-top:12px;font-size:clamp(15px,1.4vw,22px);color:rgba(255,255,255,.68);letter-spacing:1px}
   .gleft{margin-top:16px;display:inline-block;padding:8px 18px;border:1px solid rgba(231,200,119,.6);border-radius:99px;
     color:#E7C877;font-size:clamp(15px,1.5vw,24px);font-weight:700;letter-spacing:1px}
@@ -198,10 +199,12 @@ function renderGift(g){
   $('#label').textContent='今 次 獎 品';
   const leftBadge = (g.total>1 && typeof g.left==='number')
     ? '<div class="gleft">剩 '+g.left+' / '+g.total+' 件</div>' : '';
+  const metaLine = [g.desc, g.sponsor ? ('贊助：' + g.sponsor + (g.chapter ? ' · ' + g.chapter + ' Chapter' : '')) : '']
+    .filter(Boolean).join('　　');
   $('#view').innerHTML=`
-    ${g.image?`<img src="${g.image}" style="max-height:66vh;max-width:82vw;border-radius:14px;box-shadow:0 22px 60px rgba(0,0,0,.6);object-fit:contain">`:''}
+    ${g.image?`<img src="${g.image}" class="gslide" alt="">`:''}
     ${g.image?'':`<div class="pz">${g.name||''}</div>`}
-    ${g.image?'':(g.desc?`<div class="gmeta">${g.desc}</div>`:'' + (g.sponsor?`<div class="gsponsor">贊助：${g.sponsor}${g.chapter?' · '+g.chapter+' Chapter':''}</div>`:''))}
+    ${metaLine?`<div class="gmeta">${metaLine}</div>`:''}
     ${leftBadge}
   `;
 }
