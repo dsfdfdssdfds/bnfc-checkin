@@ -59,12 +59,43 @@
   @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
   #start.hidden{display:none}
   .hint{margin-top:22px;font-size:13px;color:rgba(255,255,255,.4)}
+
+/* ---------- BINGO scene ---------- */
+#bingoScene{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
+  background:#06110d url("https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/bingo-bg.jpg") center 18%/cover no-repeat;color:#fff}
+#bingoScene.on{display:flex}
+#bingoScene::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,16,12,.15) 0%,rgba(5,16,12,.55) 30%,rgba(4,13,10,.88) 58%,rgba(3,9,7,.97) 100%)}
+#bingoScene::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 160px rgba(0,0,0,.8);pointer-events:none}
+#bingoScene .bhead{position:relative;z-index:2;display:flex;justify-content:space-between;padding:3.2vh 4vw 0;font-size:1.9vh;letter-spacing:2px;color:#e6f0ea}
+#bingoScene .bhead .gold{color:#E7C877}
+#bingoScene .bmain{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center}
+#bNum{font-size:38vh;font-weight:900;line-height:.9;text-shadow:0 0 60px rgba(231,200,119,.6),0 14px 40px rgba(0,0,0,.5);transition:opacity .2s}
+#bNum.idle{font-size:10vh;color:rgba(255,255,255,.3);letter-spacing:10px}
+#bNum.pop{animation:bpop .85s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes bpop{0%{transform:scale(.3) rotate(-7deg);opacity:0;filter:blur(8px)}55%{transform:scale(1.14) rotate(1deg);opacity:1;filter:blur(0)}75%{transform:scale(.98)}100%{transform:scale(1)}}
+#bRing{position:absolute;left:50%;top:50%;width:6vh;height:6vh;border-radius:50%;border:.6vh solid rgba(231,200,119,.95);
+  transform:translate(-50%,-50%) scale(.4);opacity:0}
+#bRing.go{animation:bring 1.15s ease-out both}
+@keyframes bring{0%{transform:translate(-50%,-50%) scale(.4);opacity:.95}100%{transform:translate(-50%,-50%) scale(9);opacity:0}}
+#bRays{position:absolute;left:50%;top:50%;width:80vh;height:80vh;transform:translate(-50%,-50%);
+  background:conic-gradient(from 0deg,rgba(231,200,119,.4) 0 6deg,transparent 6deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 12%,transparent 62%);mask:radial-gradient(circle,#000 12%,transparent 62%);opacity:0}
+#bRays.go{animation:brays 1.2s ease-out both}
+@keyframes brays{0%{opacity:.9;transform:translate(-50%,-50%) scale(.3) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5) rotate(24deg)}}
+#bTiles{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:1.2vh;justify-content:center;padding:0 4vw 3vh;min-height:9vh;align-content:flex-start}
+.btile{width:9vh;height:9vh;border-radius:1.4vh;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:4vh;color:#0d241d;
+  background:linear-gradient(180deg,#F3DDA4,#D8B166);box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.55)}
+.btile.new{animation:btin .6s cubic-bezier(.2,1.4,.4,1) both,bglow 1.8s ease-out 1}
+@keyframes btin{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes bglow{0%{box-shadow:0 0 0 0 rgba(231,200,119,.85),0 8px 20px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 26px rgba(231,200,119,0),0 8px 20px rgba(0,0,0,.4)}}
+#bSceneTag{position:relative;z-index:2;text-align:center;color:rgba(231,200,119,.85);font-size:1.8vh;letter-spacing:8px;padding-bottom:1vh}
+
 </style>
 </head>
 <body>
 <canvas id="sky"></canvas>
 <header>
-  <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW · v10</div></div>
+  <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW · v9</div></div>
   <div style="text-align:right"><div class="n" id="clock"></div><div id="conn" style="font-size:12px;color:rgba(255,255,255,.45);margin-top:2px">連線中…</div></div>
 </header>
 <main>
@@ -75,6 +106,17 @@
   <div class="tickerLabel">最近結果</div>
   <div class="ticker" id="ticker"></div>
 </footer>
+<div id="bingoScene">
+  <div class="bhead"><span class="gold">BNFC 閃爍輝煌 12 周年 · 金像獎頒獎禮</span><span id="bCount">已抽 0 / 100</span></div>
+  <div id="bSceneTag">B I N G O</div>
+  <div class="bmain">
+    <div id="bRays"></div>
+    <div id="bRing"></div>
+    <div id="bNum" class="idle">BINGO</div>
+  </div>
+  <div id="bTiles"></div>
+</div>
+
 
 <div id="start">
   <h1>BNFC 幸運抽獎</h1>
@@ -94,7 +136,7 @@ const KEY='bnfc_draw_v1';
 const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const TOPIC=ROOM;
 const seen=new Set();
-let SYNC_READY=false, SPIN_MIN=4000, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
+let SYNC_READY=false, SPIN_MIN=2400, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
 function seenBefore(id){
   if(!id) return false;
   if(seen.has(id)) return true;
@@ -105,13 +147,15 @@ function seenBefore(id){
 function handleRemote(raw, opt){
   if(!SYNC_READY) return;
   opt=opt||{};
-  if(opt.retained && bootDone) return;   // 重連時唔好被舊嘅保留訊息蓋過現況
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
+  if(m.type==='mode'){ bingoMode(m.m||'draw'); return; }
+  if(m.type==='bingo'){ bingoMode('bingo'); bingoRender(m.list||[], m.last, !!opt.retained); return; }
+  if(opt.retained && bootDone) return;   // 重連時唔好被舊嘅保留訊息蓋過現況
   if(seenBefore(m.id||opt.mid)) return;
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
   if(m.type==='result'&&m.rec){ queueResult(m.rec, !!opt.retained); return; }
   if(m.type==='gift'){ lastGift=m.gift; if(!spinTimer) renderGift(m.gift); return; }
-  if(m.type==='spin'){ if(!spinTimer && !resultTimer) startSpin(m.prize||'', m.ms||SPIN_MIN); return; }
+  if(m.type==='spin'){ if(!resultTimer) startSpin(m.prize||'', m.ms||SPIN_MIN); return; }
   if(m.type==='release'){ last=null; lastId=null; $('#label').textContent='今 次 獎 品'; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
 }
 function queueResult(rec, silent){
@@ -147,26 +191,17 @@ function renderGift(g){
 }
 fetch('entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
 function startSpin(prize, ms){
-  stopSpin();
+  stopSpin(); startRoll();
   spinStartAt=Date.now();
   clearTimeout(resultTimer); resultTimer=null;
-  const T=Math.max(1200,(ms||SPIN_MIN));
-  startRoll(T);
   $('#view').innerHTML='<div class="chTop" id="spCh"></div><div class="no pulse" id="spNo"></div><div class="tb" id="spTb"></div><div class="pz">'+prize+'</div>';
   const no=document.getElementById('spNo'), tb=document.getElementById('spTb'), ch=document.getElementById('spCh');
-  const deltas=[];{let t=0;while(t<T){const p=t/T;const iv=55+405*Math.pow(p,2.6);t+=iv;deltas.push(iv);}}
-  let idx=0;
-  function tick(){
-    if(idx>=deltas.length) return;
-    if(ENTRIES.length){
-      const e=ENTRIES[Math.floor(Math.random()*ENTRIES.length)];
-      if(no) no.textContent=e.n;
-      if(tb) tb.textContent='枱 '+e.t;
-      if(ch) ch.textContent=e.c||'';
-    }
-    spinTimer=setTimeout(tick, deltas[idx++]);
-  }
-  tick();
+  spinTimer=setInterval(()=>{
+    const e=ENTRIES[Math.floor(Math.random()*ENTRIES.length)];
+    if(no) no.textContent=e.n;
+    if(tb) tb.textContent='枱 '+e.t;
+    if(ch) ch.textContent=e.c||'';
+  },100);
   setTimeout(stopSpin, 12000);
 }
 function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); spinTimer=null; } }
@@ -258,19 +293,8 @@ function noise(dur=.05,vol=.08){
   const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=1200;
   src.connect(f); f.connect(g); g.connect(master); src.start();
 }
-function startRoll(T){
-  stopRoll();
-  const D=Math.max(1200,(T||SPIN_MIN));
-  const d=[]; let tt=0; while(tt<D){ const p=tt/D; const iv=55+405*Math.pow(p,2.6); tt+=iv; d.push(iv); }
-  let i=0;
-  function step(){
-    noise(.03,.06); tone(180+Math.random()*120,.05,'square',.05);
-    if(i>=d.length) return;
-    rollTimer=setTimeout(step, d[i++]);
-  }
-  step();
-}
-function stopRoll(){ if(rollTimer){clearTimeout(rollTimer); rollTimer=null;} }
+function startRoll(){ stopRoll(); rollTimer=setInterval(()=>{ noise(.03,.06); tone(180+Math.random()*120,.05,'square',.05); },80); }
+function stopRoll(){ if(rollTimer){clearInterval(rollTimer); rollTimer=null;} }
 function fanfare(){
   const seq=[523,659,784,1047,1319];
   seq.forEach((f,i)=>setTimeout(()=>{ tone(f,.5,'triangle',.16); tone(f/2,.5,'sine',.08); },i*110));
@@ -284,10 +308,8 @@ function renderResult(rec){
   fanfare(); confetti(200);
 }
 let lastId=null;
-let lastResultAt=0;
 function renderResult(rec,silent){
   last=rec;
-  lastResultAt=Date.parse(rec.at)||Date.now();
   $('#label').textContent='恭喜你！！';
   $('#view').innerHTML=`<div class="resultZoom"><div class="chTop">${rec.c}</div><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="pz">${rec.prize}</div>`+(rec.img?`<img src="${rec.img}" style="max-height:24vh;max-width:60vw;margin-top:18px;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);object-fit:contain">`:'')+(rec.desc?`<div class="ch" style="margin-top:8px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
   if(!silent){ fanfare(); confetti(200); }
@@ -298,7 +320,7 @@ function loadState(){
     if(s.log&&s.log.length){
       $('#ticker').innerHTML=s.log.slice(-5).reverse().map(r=>`<div class="chip"><b>枱 ${r.t} · ${r.n}</b><span>${r.prize}${r.c?' · '+r.c:''}</span></div>`).join('');
       const lastRec=s.log[s.log.length-1];
-      if(lastRec && lastRec.id!==lastId && (Date.parse(lastRec.at)||0) > lastResultAt){ lastId=lastRec.id; renderResult(lastRec); }
+      if(lastRec && lastRec.id!==lastId){ lastId=lastRec.id; renderResult(lastRec); }
     }
   }catch(e){}
 }
@@ -316,7 +338,7 @@ if(ch){
     const m=ev.data||{};
     if(m.type==='rolling'&&m.entry){
       $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
-      if(!rollTimer) startRoll();
+      startRoll();
       return;
     }
     if(m.type==='result'&&m.rec){ stopRoll(); lastId=m.rec.id||lastId; renderResult(m.rec); loadState(); return; }
@@ -364,6 +386,36 @@ $('#btnStartBig').onclick=()=>{
   setTimeout(()=>tone(880,.35,'sine',.12),160);
   setTimeout(()=>{ if(!document.fullscreenElement) fsHint(); }, 900);
 };
+
+
+/* ---------- BINGO ---------- */
+var __bingoLast=null;
+function bingoMode(mode){
+  var sc=document.getElementById('bingoScene');
+  if(!sc) return;
+  if(mode==='bingo'){ sc.classList.add('on'); }
+  else if(mode==='draw'){ sc.classList.remove('on'); }
+  else { sc.classList.add('on'); }
+}
+function bingoRender(list, last, silent){
+  var tiles=document.getElementById('bTiles');
+  var num=document.getElementById('bNum');
+  if(!tiles||!num) return;
+  document.getElementById('bCount').textContent='已抽 '+list.length+' / 100';
+  var show = list.length>24 ? list.slice(list.length-24) : list;
+  tiles.innerHTML = show.map(function(n){
+    return '<div class="btile'+(n===last?' new':'')+'">'+String(n).padStart(2,'0')+'</div>';
+  }).join('');
+  if(last==null){ num.className='idle'; num.textContent='BINGO'; return; }
+  if(silent || last===__bingoLast){ num.className=''; num.textContent=last; __bingoLast=last; return; }
+  __bingoLast=last;
+  num.className=''; num.textContent=last;
+  num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+  var ring=document.getElementById('bRing');
+  ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+  var rays=document.getElementById('bRays');
+  rays.classList.remove('go'); void rays.offsetWidth; rays.classList.add('go');
+}
 
 loadState();
 })();
