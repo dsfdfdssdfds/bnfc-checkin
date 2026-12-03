@@ -179,9 +179,24 @@ const HK=t=>new Date(t).toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',
 const KEY='bnfc_draw_v2';
 const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('bnfc-draw') : null;
-RT.init({room:ROOM, onStatus:function(ok){
-  if(ok){ setTimeout(function(){ try{ lastGiftPush=null; maybePushGift(prizeById(S.sel)); }catch(e){} }, 900); }
-}});
+RT.init({room:ROOM,
+  onStatus:function(ok){
+    if(ok){ setTimeout(function(){ try{ lastGiftPush=null; maybePushGift(prizeById(S.sel)); }catch(e){} }, 900); }
+  },
+  onMessage:function(raw){
+    try{
+      var m=JSON.parse(raw);
+      if(m.type==='hello'){
+        var p=prizeById(S.sel);
+        RT.send({type:'mode', m:'draw', t:Date.now()}, true);
+        if(p){
+          var left=Math.max(0,(p.total||0)-prizeUsed(p.id));
+          RT.send({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:left, image:p.image||''}}, true);
+        }
+      }
+    }catch(e){}
+  }
+});
 setTimeout(function(){ try{ RT.send({type:'mode', m:'draw', t:Date.now()}, true); }catch(e){} }, 900);
 function pushRemote(payload, retain){
   RT.send(payload, retain);

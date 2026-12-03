@@ -430,6 +430,7 @@ $('#btnStartBig').onclick=()=>{
     __pendingBingo=null;
   }
   loadState();
+  try{ RT.send({type:'hello', t:Date.now()}); }catch(e){}
   if(lastGift){ renderGift(lastGift); }
   confetti(80);
   tone(660,.25,'sine',.12);
