@@ -180,7 +180,7 @@ const KEY='bnfc_draw_v2';
 const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('bnfc-draw') : null;
 RT.init({room:ROOM});
-setTimeout(function(){ try{ RT.send({type:'mode', m:'draw'}, true); }catch(e){} }, 900);
+setTimeout(function(){ try{ RT.send({type:'mode', m:'draw', t:Date.now()}, true); }catch(e){} }, 900);
 function pushRemote(payload, retain){
   RT.send(payload, retain);
 }
@@ -191,8 +191,8 @@ function maybePushGift(p){
   if(sig===lastGiftPush) return;
   lastGiftPush=sig;
   const __left=Math.max(0,(p.total||0)-prizeUsed(p.id));
-  pushRemote({type:'mode', m:'draw'}, true);
-  pushRemote({type:'gift', gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
+  pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
+  pushRemote({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
 }
 
 let ENTRIES=[];
@@ -273,7 +273,7 @@ function render(){
     }).join('') : '<div class="small muted">未有禮品，按「編輯」加入</div>';
     gl.querySelectorAll('[data-pick]').forEach(r=>r.onclick=()=>{
       S.sel=r.dataset.pick; save(); render();
-      try{ RT.send({type:'mode', m:'draw'}, true); }catch(e){}
+      try{ RT.send({type:'mode', m:'draw', t:Date.now()}, true); }catch(e){}
     });
   }
 }
@@ -307,8 +307,8 @@ function drawOne(extra){
   const btn=$('#btnNext'), btnX=$('#btnExtra'); btn.disabled=true; if(btnX) btnX.disabled=true;
   const label=extra? p.name+'（補抽）' : p.name;
   const __l2=Math.max(0,(p.total||0)-prizeUsed(p.id));
-  pushRemote({type:'mode', m:'draw'}, true);
-  pushRemote({type:'gift', gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:__l2, image:p.image||''}}, true);
+  pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
+  pushRemote({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:__l2, image:p.image||''}}, true);
   pushRemote({type:'spin', prize:label, ms:2400});
   const res=$('#lastResult');
   let done=false;
@@ -342,7 +342,7 @@ $('#btnNext').onclick=()=>{
     }
     if(!p) return;
     announced=true;
-    pushRemote({type:'gift', gift:{name:p.name, desc:p.desc||'', image:p.image||''}}, true);
+    pushRemote({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', image:p.image||''}}, true);
     const b=$('#btnNext'); b.textContent='抽！'; b.classList.add('ready');
     animateGift();
     return;

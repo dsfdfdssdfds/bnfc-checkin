@@ -171,6 +171,10 @@ function handleRemote(raw, opt){
   opt=opt||{};
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
   var __notStarted = (function(){ var el=document.getElementById('start'); return !!(el && !el.classList.contains('hidden')); })();
+  if((m.type==='mode'||m.type==='gift') && m.t){
+    if(m.t < __lastTs) return;      // 舊嘅保留訊息，唔好蓋過新狀態
+    __lastTs = m.t;
+  }
   if(m.type==='mode' || m.type==='bingo'){
     if(__notStarted){ __pendingBingo = m; return; }
     if(m.type==='mode'){ bingoMode(m.m||'draw'); return; }
@@ -427,7 +431,7 @@ $('#btnStartBig').onclick=()=>{
 
 
 /* ---------- BINGO ---------- */
-var __bingoLast=null, __pendingBingo=null;
+var __bingoLast=null, __pendingBingo=null, __lastTs=0;
 function bingoMode(mode){
   var sc=document.getElementById('bingoScene');
   if(!sc) return;
