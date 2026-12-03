@@ -78,9 +78,10 @@
 <body>
 <header>
   <div><div class="t">BNFC 晚宴抽獎</div><div class="s">控制台 · v9</div></div>
-  <div style="display:flex;gap:8px">
+  <div style="display:flex;gap:8px;align-items:center">
+    <a class="btn" href="/draw/" style="padding:8px 12px;font-size:13px;text-decoration:none">抽獎</a>
     <a class="btn ghost" href="/bingo/" style="padding:8px 12px;font-size:13px;text-decoration:none">Bingo</a>
-    <button class="btn ghost" id="btnStage" style="padding:8px 12px;font-size:13px">開啟大螢幕</button>
+    <button class="btn ghost" id="btnStage" style="padding:8px 12px;font-size:13px">大螢幕</button>
   </div>
 </header>
 
@@ -167,6 +168,7 @@ const KEY='bnfc_draw_v1';
 const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
 const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('bnfc-draw') : null;
 RT.init({room:ROOM});
+setTimeout(function(){ try{ RT.send({type:'mode', m:'draw'}, true); }catch(e){} }, 900);
 function pushRemote(payload, retain){
   RT.send(payload, retain);
 }

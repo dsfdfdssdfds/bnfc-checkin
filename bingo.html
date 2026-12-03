@@ -15,8 +15,8 @@
   .wrap{max-width:640px;margin:0 auto;padding:14px}
   .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
   .modes{display:flex;gap:8px;margin-bottom:12px}
-  .modes button{flex:1;border:1.5px solid #d8d2bf;background:#fff;color:var(--g);border-radius:12px;padding:14px 8px;font:inherit;font-weight:800;cursor:pointer}
-  .modes button.on{background:var(--g);color:#fff;border-color:var(--g)}
+  .modes .tab{flex:1;display:block;text-align:center;text-decoration:none;border:1.5px solid #d8d2bf;background:#fff;color:var(--g);border-radius:12px;padding:14px 8px;font:inherit;font-weight:800;cursor:pointer}
+  .modes .tab.on{background:var(--g);color:#fff;border-color:var(--g)}
   .grid100{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
   .grid100 button{aspect-ratio:1/1;border-radius:10px;border:1.5px solid #d8d2bf;background:#fff;color:var(--g);font:inherit;font-weight:800;font-size:16px;cursor:pointer}
   .grid100 button:active{transform:scale(.96)}
@@ -62,8 +62,8 @@
 
 <div class="wrap">
   <div class="modes">
-    <button id="mDraw">顯示抽獎</button>
-    <button id="mBingo" class="on">顯示 BINGO</button>
+    <a href="/draw/" class="tab">抽獎控制台</a>
+    <a href="/bingo/" class="tab on">Bingo 控制台</a>
   </div>
 
   <div class="card">
@@ -139,15 +139,8 @@
 
   RT.init({ room: ROOM, onStatus: function(ok){ conn.textContent = ok? '● 已連線，電視會即時跟隨' : '連線中…（重試）'; } });
 
-  document.getElementById('mDraw').onclick=function(){
-    this.classList.add('on'); document.getElementById('mBingo').classList.remove('on');
-    try{ RT.send({type:'mode', m:'draw'}, true); }catch(e){}
-  };
-  document.getElementById('mBingo').onclick=function(){
-    this.classList.add('on'); document.getElementById('mDraw').classList.remove('on');
-    try{ RT.send({type:'mode', m:'bingo'}, true); }catch(e){}
-    push(list[list.length-1]||null);
-  };
+  /* 進入 Bingo 控制台 = 電視切去 Bingo */
+  setTimeout(function(){ try{ RT.send({type:'mode', m:'bingo'}, true); }catch(e){} }, 900);
 
   document.getElementById('btnUndo').onclick=function(){
     if(!list.length) return;
