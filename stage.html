@@ -406,6 +406,7 @@ $('#btnStartBig').onclick=()=>{
     __pendingBingo=null;
   }
   loadState();
+  if(lastGift){ renderGift(lastGift); }
   confetti(80);
   tone(660,.25,'sine',.12);
   setTimeout(()=>tone(880,.35,'sine',.12),160);

@@ -173,6 +173,15 @@ function pushRemote(payload, retain){
   RT.send(payload, retain);
 }
 let lastGiftPush=null;
+setInterval(function(){
+  try{
+    var p=prizeById(S.sel); if(!p) return;
+    var left=Math.max(0,(p.total||0)-prizeUsed(p.id));
+    pushRemote({type:'mode', m:'draw'}, true);
+    pushRemote({type:'gift', gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:left, image:p.image||''}}, true);
+  }catch(e){}
+}, 5000);
+
 function maybePushGift(p){
   if(!p) return;
   const sig=p.id+'|'+p.name+'|'+(p.image||'').length+'|'+(p.desc||'')+'|'+(p.sponsor||'')+'|'+Math.max(0,(p.total||0)-prizeUsed(p.id));
