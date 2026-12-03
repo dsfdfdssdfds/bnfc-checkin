@@ -81,7 +81,7 @@
   <div style="display:flex;gap:8px;align-items:center">
     <a class="btn" href="/draw/" style="padding:8px 12px;font-size:13px;text-decoration:none">抽獎</a>
     <a class="btn ghost" href="/bingo/" style="padding:8px 12px;font-size:13px;text-decoration:none">Bingo</a>
-    <a href="/stage/" target="_blank" rel="noopener" id="lnkStage" style="font-size:12.5px;color:#6b7390;text-decoration:underline;white-space:nowrap">開啟大螢幕</a>
+    <a href="/stage/" target="_blank" rel="noopener" style="font-size:13px;color:#fff;text-decoration:underline;white-space:nowrap;font-weight:600">開啟大螢幕</a>
   </div>
 </header>
 
@@ -424,7 +424,7 @@ $('#btnCsv').onclick=()=>{
 };
 
 /* stage window */
-$('#lnkStage').onclick=(e)=>{ e.preventDefault(); window.open('/stage/','bnfc-stage','width=1280,height=800'); };
+
 $('#btnStage2').onclick=()=>window.open('stage.html?v=9','bnfc-stage','width=1280,height=800');
 
 /* init */
