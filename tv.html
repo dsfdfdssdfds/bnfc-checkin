@@ -228,6 +228,8 @@ function renderGift(g){
 }
 fetch('/entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
 function startSpin(prize, ms){
+  if(window.__spinActive) return;   // 已經轉緊：唔好跳兩次
+  window.__spinActive = true;
   stopSpin(); startRoll();
   spinStartAt=Date.now();
   clearTimeout(resultTimer); resultTimer=null;
@@ -243,12 +245,12 @@ function startSpin(prize, ms){
     if(tb) tb.textContent='枱 '+e.t;
     if(ch) ch.textContent=e.c||'';
     if(el>=__total){ stopSpin(); return; }
-    const delay = 55 + 330*Math.pow(p, 2.6);
+    const delay = 45 + 375*Math.pow(p, 3.2);
     spinTimer=setTimeout(tick, delay);
   })();
   setTimeout(stopSpin, 12000);
 }
-function stopSpin(){ if(spinTimer){ clearInterval(spinTimer); clearTimeout(spinTimer); spinTimer=null; } }
+function stopSpin(){ window.__spinActive=false; if(spinTimer){ clearInterval(spinTimer); clearTimeout(spinTimer); spinTimer=null; } }
 let SYNC_READY2=false;
 function startSync(){
   if(SYNC_READY2) return; SYNC_READY2=true; SYNC_READY=true;
