@@ -250,10 +250,17 @@ function render(){
   const wc=$('#winCount'); if(wc) wc.textContent = S.log.length? '（'+S.log.length+'）' : '';
 
   const gl=$('#giftList');
-  if(gl) gl.innerHTML = S.prizes.length? S.prizes.map(p=>{
-    const used=prizeUsed(p.id);
-    return `<div class="row"><div><b>${p.name}</b></div><div class="small muted">共 ${p.total} · 已抽 ${used} · 剩 ${Math.max(0,p.total-used)}</div></div>`;
-  }).join('') : '<div class="small muted">未有禮品，按「編輯」加入</div>';
+  if(gl){
+    gl.innerHTML = S.prizes.length? S.prizes.map(p=>{
+      const used=prizeUsed(p.id);
+      const on = p.id===S.sel ? ' style="outline:2px solid var(--gold);border-radius:10px"' : '';
+      return `<div class="row" data-pick="${p.id}"${on}><div><b>${p.name}</b></div><div class="small muted">共 ${p.total} · 已抽 ${used} · 剩 ${Math.max(0,p.total-used)}</div></div>`;
+    }).join('') : '<div class="small muted">未有禮品，按「編輯」加入</div>';
+    $('[data-pick]',gl).forEach(r=>r.onclick=()=>{
+      S.sel=r.dataset.pick; save(); render();
+      try{ RT.send({type:'mode', m:'draw'}, true); }catch(e){}
+    });
+  }
 }
 
 /* tabs */
