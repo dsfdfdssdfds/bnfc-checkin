@@ -10628,7 +10628,7 @@ function vipAutoTick(force){
 /* ---- 進入頁面 PIN（工作人員閘）---- */
 const GATE_KEY='bnfc_gate_v1';
 let gate=true;
-try{ gate = sessionStorage.getItem(GATE_KEY)!=='1'; }catch(e){}
+try{ var __u=Number(localStorage.getItem('bnfc_unlock_until')||0); gate = !(__u && Date.now()<__u); }catch(e){}
 function setPinMode(mode){
   const sub=$('#pinSub'), title=$('#pinTitle'), back=$('#btnBackHome');
   if(mode==='gate'){ if(sub) sub.textContent='工作人員專用'; if(title) title.textContent='請輸入 4 位 PIN'; if(back) back.style.display='none'; }
@@ -10649,7 +10649,7 @@ $('#pinPad').addEventListener('click', e=>{
   if(pin.length===4){
     if(pin==='2026'){
       pin=''; renderDots(); $('#pinErr').textContent='';
-      if(gate){ gate=false; try{ sessionStorage.setItem(GATE_KEY,'1'); }catch(e){} setPinMode('admin'); show('viewHome'); }
+      if(gate){ gate=false; try{ localStorage.setItem('bnfc_unlock_until', String(Date.now()+43200000)); }catch(e){} setPinMode('admin'); show('viewHome'); }
       else { S.staff=true; save(); renderAdmin(); show('viewAdmin'); }
     }
     else { $('#pinErr').textContent='PIN 不正確'; pin=''; renderDots(); }

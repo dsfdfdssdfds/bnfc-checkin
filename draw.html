@@ -203,6 +203,10 @@ const prizeById=id=>S.prizes.find(p=>p.id===id);
 const prizeUsed=id=>S.log.filter(l=>l.prizeId===id).length;
 
 function show(id){ ['gate','app'].forEach(v=>$('#'+v).classList.toggle('hidden', v!==id)); }
+try{
+  var __u = Number(localStorage.getItem('bnfc_unlock_until')||0);
+  if(__u && Date.now() < __u){ show('app'); }
+}catch(e){}
 
 /* PIN */
 let pin='';
@@ -212,7 +216,7 @@ $('#pad').addEventListener('click',e=>{
   if(k==='clear') pin=''; else if(k==='del') pin=pin.slice(0,-1); else if(pin.length<4) pin+=k;
   $$('#dots i').forEach((d,i)=>d.classList.toggle('on',i<pin.length));
   if(pin.length===4){
-    if(pin==='2026'){ pin=''; $$('#dots i').forEach(d=>d.classList.remove('on')); show('app'); render();
+    if(pin==='2026'){ pin=''; $('#dots i').forEach(d=>d.classList.remove('on')); try{ localStorage.setItem('bnfc_unlock_until', String(Date.now()+43200000)); }catch(e){} show('app'); render();
       try{ if('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(()=>{}); }catch(e){}
     }
     else { $('#pinErr').textContent='PIN 不正確'; pin=''; $$('#dots i').forEach(d=>d.classList.remove('on')); }
