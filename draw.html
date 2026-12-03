@@ -179,6 +179,7 @@ function maybePushGift(p){
   if(sig===lastGiftPush) return;
   lastGiftPush=sig;
   const __left=Math.max(0,(p.total||0)-prizeUsed(p.id));
+  pushRemote({type:'mode', m:'draw'}, true);
   pushRemote({type:'gift', gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
 }
 
