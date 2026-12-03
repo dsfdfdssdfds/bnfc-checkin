@@ -189,6 +189,8 @@ function pushRemote(payload, retain){
 let lastGiftPush=null;
 function maybePushGift(p){
   if(!p) return;
+  // 抽獎後 6 秒內唔好推送獎品畫面，否則會蓋過中獎結果
+  if(window.__lastDrawAt && (Date.now()-window.__lastDrawAt) < 6000) return;
   const sig=p.id+'|'+p.name+'|'+(p.image||'').length+'|'+(p.desc||'')+'|'+(p.sponsor||'')+'|'+Math.max(0,(p.total||0)-prizeUsed(p.id));
   if(sig===lastGiftPush) return;
   lastGiftPush=sig;
