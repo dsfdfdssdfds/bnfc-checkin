@@ -357,7 +357,7 @@ let lastId=null;
 function renderResult(rec,silent){
   last=rec;
   $('#label').textContent='恭喜你！！';
-  $('#view').innerHTML=`<div class="resultZoom"><div class="chTop">${rec.c}</div><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="pz">${rec.prize}</div>`+(rec.img?`<img src="${rec.img}" style="max-height:24vh;max-width:60vw;margin-top:18px;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);object-fit:contain">`:'')+(rec.desc?`<div class="ch" style="margin-top:8px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
+  $('#view').innerHTML=`<div class="resultZoom"><div class="chTop">${rec.c}</div><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="pz">${rec.prize}</div>`+(rec.desc?`<div class="ch" style="margin-top:10px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
   if(!silent){ fanfare(); confetti(200); }
 }
 function loadState(){
