@@ -90,6 +90,12 @@
 @keyframes bglow{0%{box-shadow:0 0 0 0 rgba(231,200,119,.85),0 8px 20px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 26px rgba(231,200,119,0),0 8px 20px rgba(0,0,0,.4)}}
 #bSceneTag{position:relative;z-index:2;text-align:center;color:rgba(231,200,119,.85);font-size:1.8vh;letter-spacing:8px;padding-bottom:1vh}
 
+
+  .gmeta{margin-top:16px;font-size:clamp(20px,2vw,34px);color:#E7C877;letter-spacing:1px;font-weight:700}
+  .gsponsor{margin-top:12px;font-size:clamp(15px,1.4vw,22px);color:rgba(255,255,255,.68);letter-spacing:1px}
+  .gleft{margin-top:16px;display:inline-block;padding:8px 18px;border:1px solid rgba(231,200,119,.6);border-radius:99px;
+    color:#E7C877;font-size:clamp(15px,1.5vw,24px);font-weight:700;letter-spacing:1px}
+
 </style>
 </head>
 <body>
@@ -187,10 +193,14 @@ let ENTRIES=[], spinTimer=null, lastGift=null, lastMsgId=null;
 function renderGift(g){
   if(!g) return;
   $('#label').textContent='今 次 獎 品';
+  const leftBadge = (g.total>1 && typeof g.left==='number')
+    ? '<div class="gleft">剩 '+g.left+' / '+g.total+' 件</div>' : '';
   $('#view').innerHTML=`
-    ${g.image?`<img src="${g.image}" style="max-height:44vh;max-width:70vw;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.55);object-fit:contain">`:''}
+    ${g.image?`<img src="${g.image}" style="max-height:38vh;max-width:64vw;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.55);object-fit:contain">`:''}
     <div class="pz" style="margin-top:${g.image?'22px':'0'}">${g.name||''}</div>
-    ${g.desc?`<div class="ch" style="margin-top:12px;font-size:clamp(18px,1.8vw,26px)">${g.desc}</div>`:''}
+    ${g.desc?`<div class="gmeta">${g.desc}</div>`:''}
+    ${g.sponsor?`<div class="gsponsor">贊助：${g.sponsor}${g.chapter?' · '+g.chapter+' Chapter':''}</div>`:''}
+    ${leftBadge}
   `;
 }
 fetch('/entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
