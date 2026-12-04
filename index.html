@@ -10890,6 +10890,7 @@ renderMini();
 <script>
 /* BNFC_VER_WATCH: 有新版就提示重新載入，避免手機長期用住舊名單 */
 (function(){
+  const $ = (s,r)=>(r||document).querySelector(s);
   var V="__BNFC_VERSION__";
   if(V.indexOf("__BNFC")===0) return;
   var shown=false;
