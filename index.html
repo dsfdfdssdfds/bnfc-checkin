@@ -10946,6 +10946,9 @@ renderMini();
   window.__bnfcCam = { relock, restart, camLive };
 })();
 
+/* BNFC_SYNC_EXPOSE: 讓 sync.js 讀寫頁面狀態（多部手機共用同一份報到紀錄） */
+try { window.__bnfc = { S: S, save: save, renderMini: renderMini, renderAdmin: renderAdmin, updateCamCount: updateCamCount, arrived: arrived }; } catch (e) { console.log('expose fail', e); }
+
 })();
 </script>
 </body>
