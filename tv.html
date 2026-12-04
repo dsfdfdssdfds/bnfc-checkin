@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<script>/* bnfc_ver_guard */
+(function(){
+  var V='13', K='bnfc_ver_stage';
+  try{
+    if(localStorage.getItem(K)!==V && !/[?&]v=/.test(location.search)){
+      localStorage.setItem(K,V);
+      location.replace(location.pathname + '?v=' + V);
+    } else { localStorage.setItem(K,V); }
+  }catch(e){}
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>BNFC 抽獎 · 大螢幕</title>
+<style>
+  :root{--gold:#C9A227;--gold2:#EFD98A}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  body{
+    background:
+      radial-gradient(1200px 700px at 15% 0%, rgba(54,190,255,.22), transparent 60%),
+      radial-gradient(1000px 600px at 90% 10%, rgba(255,62,165,.16), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(94,72,255,.20), transparent 60%),
+      linear-gradient(160deg,#05081a,#0d1535 55%,#1a0f30);
+    color:#fff;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;
+    display:flex;flex-direction:column
+  }
+  canvas#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  header{display:flex;justify-content:space-between;align-items:center;padding:26px 46px 0;position:relative;z-index:2}
+  header .t{font-size:26px;font-weight:800;letter-spacing:1px}
+  header .s{font-size:15px;color:var(--gold2);letter-spacing:4px;margin-top:4px}
+  header .n{font-size:15px;color:rgba(255,255,255,.5)}
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;z-index:2;padding:0 40px}
+  .label{font-size:22px;letter-spacing:10px;color:var(--gold2);margin-bottom:18px}
+  .no{font-size:clamp(170px,27vw,360px);font-weight:900;line-height:.92;color:#fff;
+    text-shadow:0 0 80px rgba(231,200,119,.5),0 0 22px rgba(255,255,255,.4)}
+  .tb{font-size:clamp(34px,4.4vw,64px);font-weight:800;margin-top:12px}
+  .ch{font-size:clamp(20px,2.2vw,32px);color:rgba(255,255,255,.7);margin-top:8px;letter-spacing:2px}
+  .pz{display:inline-block;margin-top:24px;padding:12px 36px;border-radius:999px;
+    background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07;font-size:clamp(22px,2.6vw,38px);font-weight:800;
+    box-shadow:0 0 50px rgba(201,162,39,.45)}
+  .idle{font-size:clamp(30px,4vw,56px);color:rgba(255,255,255,.8);font-weight:700}
+  footer{padding:0 46px 28px;position:relative;z-index:2}
+  .tickerLabel{font-size:14px;letter-spacing:4px;color:rgba(255,255,255,.4);margin-bottom:10px}
+  .ticker{display:flex;gap:14px;overflow:hidden}
+  .chip{background:rgba(255,255,255,.08);border:1px solid rgba(231,200,119,.32);border-radius:14px;padding:10px 16px;min-width:180px}
+  .chip b{display:block;font-size:26px}
+  .chip span{font-size:12px;color:rgba(255,255,255,.6)}
+  .pulse{animation:p .45s ease-in-out infinite}
+  @keyframes p{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  .flash{animation:f .9s cubic-bezier(.2,.8,.2,1)}
+  @keyframes f{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+  .chTop{font-size:clamp(24px,2.8vw,42px);font-weight:800;color:var(--gold2);letter-spacing:8px;margin-bottom:6px;text-shadow:0 0 30px rgba(231,200,119,.35)}
+  .resultZoom{animation:zoomInOut 1.15s ease-in-out 3;transform-origin:center}
+  @keyframes zoomInOut{0%,100%{transform:scale(1)}45%{transform:scale(1.085)}}
+
+  /* start overlay */
+  #start{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    background:radial-gradient(800px 600px at 50% 45%, rgba(27,42,107,.55), rgba(4,6,18,.92));backdrop-filter:blur(2px)}
+  #start h1{font-size:clamp(30px,3.4vw,52px);margin:0 0 10px;letter-spacing:3px}
+  #start p{color:rgba(255,255,255,.65);margin:0 0 34px;font-size:clamp(15px,1.4vw,20px)}
+  #btnStartBig{border:0;cursor:pointer;border-radius:999px;padding:26px 74px;font-size:clamp(22px,2.4vw,34px);font-weight:900;
+    background:linear-gradient(135deg,#e3c45a,var(--gold));color:#241f07;letter-spacing:6px;
+    box-shadow:0 0 70px rgba(201,162,39,.55),0 10px 30px rgba(0,0,0,.4);
+    animation:breathe 2.2s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  #start.hidden{display:none}
+  .hint{margin-top:22px;font-size:13px;color:rgba(255,255,255,.4)}
+
+/* ---------- BINGO scene ---------- */
+#bingoScene{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
+  background:#06110d url("https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/bingo-bg.jpg") center top/cover no-repeat;color:#fff}
+#bingoScene.on{display:flex}
+#bingoScene::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,16,12,.55) 0%,rgba(5,16,12,.74) 34%,rgba(4,13,10,.92) 60%,rgba(3,9,7,.98) 100%)}
+#bingoScene::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 160px rgba(0,0,0,.8);pointer-events:none}
+#bingoScene .bhead{position:relative;z-index:2;display:flex;justify-content:space-between;padding:3.2vh 4vw 0;font-size:1.9vh;letter-spacing:2px;color:#e6f0ea;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+#bingoScene .bhead .gold{color:#E7C877}
+#bingoScene .bmain{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center}
+#bNum{font-size:34vh;font-weight:900;line-height:.9;text-shadow:0 0 60px rgba(231,200,119,.6),0 14px 40px rgba(0,0,0,.5);transition:opacity .2s}
+#bNum.idle{font-size:10vh;color:rgba(255,255,255,.3);letter-spacing:10px}
+#bNum.pop{animation:bpop .85s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes bpop{0%{transform:scale(.3) rotate(-7deg);opacity:0;filter:blur(8px)}55%{transform:scale(1.14) rotate(1deg);opacity:1;filter:blur(0)}75%{transform:scale(.98)}100%{transform:scale(1)}}
+#bRing{position:absolute;left:50%;top:50%;width:6vh;height:6vh;border-radius:50%;border:.6vh solid rgba(231,200,119,.95);
+  transform:translate(-50%,-50%) scale(.4);opacity:0}
+#bRing.go{animation:bring 1.15s ease-out both}
+@keyframes bring{0%{transform:translate(-50%,-50%) scale(.4);opacity:.95}100%{transform:translate(-50%,-50%) scale(9);opacity:0}}
+#bRays{position:absolute;left:50%;top:50%;width:80vh;height:80vh;transform:translate(-50%,-50%);
+  background:conic-gradient(from 0deg,rgba(231,200,119,.4) 0 6deg,transparent 6deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 12%,transparent 62%);mask:radial-gradient(circle,#000 12%,transparent 62%);opacity:0}
+#bRays.go{animation:brays 1.2s ease-out both}
+@keyframes brays{0%{opacity:.9;transform:translate(-50%,-50%) scale(.3) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5) rotate(24deg)}}
+#bTiles{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:1.2vh;justify-content:center;padding:0 4vw 3vh;min-height:9vh;align-content:flex-start}
+.btile{width:9vh;height:9vh;border-radius:1.4vh;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:4vh;color:#0d241d;
+  background:linear-gradient(180deg,#F3DDA4,#D8B166);box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.55)}
+.btile.new{animation:btin .6s cubic-bezier(.2,1.4,.4,1) both,bglow 1.8s ease-out 1}
+@keyframes btin{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes bglow{0%{box-shadow:0 0 0 0 rgba(231,200,119,.85),0 8px 20px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 26px rgba(231,200,119,0),0 8px 20px rgba(0,0,0,.4)}}
+#bSceneTag{position:relative;z-index:2;text-align:center;color:rgba(231,200,119,.85);font-size:1.8vh;letter-spacing:8px;padding-bottom:1vh}
+
+
+  .gmeta{margin-top:14px;font-size:clamp(17px,1.6vw,26px);color:#E7C877;letter-spacing:1px;font-weight:700;max-width:92vw;text-align:center}
+  .gslide{max-height:64vh;max-width:90vw;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.65);object-fit:contain}
+  .gsponsor{margin-top:12px;font-size:clamp(15px,1.4vw,22px);color:rgba(255,255,255,.68);letter-spacing:1px}
+  .gleft{margin-top:16px;display:inline-block;padding:8px 18px;border:1px solid rgba(231,200,119,.6);border-radius:99px;
+    color:#E7C877;font-size:clamp(15px,1.5vw,24px);font-weight:700;letter-spacing:1px}
+
+
+  .btile.pending{opacity:0;transform:scale(.2)}
+  .flynum{position:fixed;z-index:90;transform:translate(-50%,-50%);pointer-events:none;font-size:34vh;font-weight:900;color:#fff;line-height:.9;text-shadow:0 0 40px rgba(231,200,119,.8),0 10px 30px rgba(0,0,0,.5);transition:transform .82s cubic-bezier(.55,0,.85,.35), opacity .82s ease}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<header>
+  <div><div class="t">BNFC 12 周年晚宴</div><div class="s">LUCKY DRAW · v13</div></div>
+  <div style="text-align:right"><div class="n" id="clock"></div><div id="conn" style="font-size:12px;color:rgba(255,255,255,.45);margin-top:2px">連線中…</div></div>
+</header>
+<main>
+  <div class="label" id="label">抽 獎</div>
+  <div id="view"><div class="idle">準備抽獎…</div></div>
+</main>
+<footer>
+  <div class="tickerLabel">最近結果</div>
+  <div class="ticker" id="ticker"></div>
+</footer>
+<div id="bingoScene">
+  <div class="bhead"><span class="gold">BNFC 閃爍輝煌 12 周年 · 金像獎頒獎禮</span><span id="bCount">已抽 0 / 100</span></div>
+  <div id="bSceneTag">B I N G O</div>
+  <div class="bmain">
+    <div id="bRays"></div>
+    <div id="bRing"></div>
+    <div id="bNum" class="idle">BINGO</div>
+  </div>
+  <div id="bTiles"></div>
+</div>
+
+
+<div id="start">
+  <h1>BNFC 幸運抽獎</h1>
+  <p>準備好就開始 · 會自動進入全螢幕同開啟音效</p>
+  <button id="btnStartBig">開 始</button>
+  <div class="hint">按 Esc 可以離開全螢幕</div>
+</div>
+
+<script src="/mqtt.min.js"></script>
+<script src="/rt.js"></script>
+<script>
+(function(){
+'use strict';
+const $=(s)=>document.querySelector(s);
+const ch=('BroadcastChannel' in window)?new BroadcastChannel('bnfc-draw'):null;
+const KEY='bnfc_draw_v1';
+const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m';
+const TOPIC=ROOM;
+const seen=new Set();
+let SYNC_READY=false, SPIN_MIN=3600, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
+let PHASE='idle';   /* idle | gift | spin | result */
+function seenBefore(id){
+  if(!id) return false;
+  if(seen.has(id)) return true;
+  seen.add(id);
+  if(seen.size>400){ const it=seen.values(); for(let i=0;i<150;i++){ const v=it.next().value; if(v===undefined) break; seen.delete(v); } }
+  return false;
+}
+function handleRemote(raw, opt){
+  if(!SYNC_READY) return;
+  opt=opt||{};
+  let m; try{ m=JSON.parse(raw); }catch(e){ return; }
+  var __notStarted = (function(){ var el=document.getElementById('start'); return !!(el && !el.classList.contains('hidden')); })();
+  if(m.type==='mode'||m.type==='gift'||m.type==='announce'||m.type==='sync'){
+    if(!m.t) return;                 // 舊格式殘留訊息，一律忽略
+    if(m.t < __lastTs) return;       // 比目前已套用嘅更舊：忽略
+    __lastTs = m.t;
+  }
+  if(m.type==='mode' || m.type==='bingo'){
+    if(__notStarted){ __pendingBingo = m; return; }
+    if(m.type==='mode'){ bingoMode(m.m||'draw'); return; }
+    bingoMode('bingo'); bingoRender(m.list||[], m.last, !!opt.retained); return;
+  }
+  if(m.type==='announce'){ lastGift=m.gift; if(PHASE!=='spin') renderGift(m.gift); return; }
+  if(m.type==='sync'){ lastGift=m.gift; if(PHASE==='idle') renderGift(m.gift); return; }
+  if(m.type==='gift'){ lastGift=m.gift; if(PHASE==='idle'||PHASE==='gift') renderGift(m.gift); return; }
+  if(opt.retained && bootDone) return;   // 重連時唔好被舊嘅保留訊息蓋過現況
+  if(seenBefore(m.id||opt.mid)) return;
+  try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
+  if(m.type==='result'&&m.rec){ queueResult(m.rec, !!opt.retained); return; }
+  
+  if(m.type==='spin'){ if(!resultTimer) startSpin(m.prize||'', m.ms||SPIN_MIN); return; }
+  if(m.type==='release'){ PHASE='idle'; last=null; lastId=null; $('#label').textContent='今 次 獎 品'; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
+}
+function queueResult(rec, silent){
+  if(pendingId && rec.id && pendingId===rec.id && resultTimer) return;
+  if(silent && rec.at){ const age=Date.now()-new Date(rec.at).getTime(); if(age>6*3600*1000) return; } // 舊嘅保留訊息唔播
+  pendingId=rec.id||null;
+  clearTimeout(resultTimer);
+  if(spinTimer){                                  // 已經轉緊：補足最少轉動時間
+    const left=Math.max(0, SPIN_MIN-(Date.now()-spinStartAt));
+    resultTimer=setTimeout(()=>{ resultTimer=null; showResult(rec, silent); }, left);
+  } else if(silent){                              // 重載後直接還原結果，唔播音效
+    showResult(rec, silent);
+  } else {                                        // 冇轉動就收到結果：先補一段轉動
+    startSpin(rec.prize||'', SPIN_MIN);
+    resultTimer=setTimeout(()=>{ resultTimer=null; showResult(rec, silent); }, SPIN_MIN);
+  }
+}
+function showResult(rec, silent){
+  stopSpin(); stopRoll();
+  pendingId=null; resultTimer=null;
+  lastId=rec.id||lastId;
+  renderResult(rec, silent);
+}
+let ENTRIES=[], spinTimer=null, lastGift=null, lastMsgId=null;
+function renderGift(g){
+  if(!g) return;
+  PHASE='gift';
+  $('#label').textContent='今 次 獎 品';
+  const leftBadge = (g.total>1 && typeof g.left==='number')
+    ? '<div class="gleft">剩 '+g.left+' / '+g.total+' 件</div>' : '';
+  const metaLine = [g.desc, g.sponsor ? ('贊助：' + g.sponsor + (g.chapter ? ' · ' + g.chapter + ' Chapter' : '')) : '']
+    .filter(Boolean).join('　　');
+  $('#view').innerHTML=`
+    <div class="pz">${g.name||''}</div>
+    ${metaLine?`<div class="gmeta">${metaLine}</div>`:''}
+    ${leftBadge}
+  `;
+  try{ if(window.RT) RT.send({type:'tvshow', t:Date.now(), gift:{id:g.id||'', name:g.name||''}}); }catch(e){}
+}
+fetch('/entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
+function startSpin(prize, ms){
+  if(window.__spinActive) return;   // 已經轉緊：唔好跳兩次
+  window.__spinActive = true;
+  PHASE='spin';
+  stopSpin(); startRoll();
+  spinStartAt=Date.now();
+  clearTimeout(resultTimer); resultTimer=null;
+  $('#view').innerHTML='<div class="chTop" id="spCh"></div><div class="no pulse" id="spNo"></div><div class="tb" id="spTb"></div><div class="pz">'+prize+'</div>';
+  const no=document.getElementById('spNo'), tb=document.getElementById('spTb'), ch=document.getElementById('spCh');
+  // 由快至慢：開頭約 55ms 一個，尾段放慢到約 380ms，最後一下明顯停住
+  const __t0=Date.now(), __total=Math.max(1500, ms||SPIN_MIN);
+  (function tick(){
+    const el=Date.now()-__t0;
+    const p=Math.min(1, el/__total);
+    const e=ENTRIES[Math.floor(Math.random()*ENTRIES.length)];
+    if(no) no.textContent=e.n;
+    if(tb) tb.textContent='枱 '+e.t;
+    if(ch) ch.textContent=e.c||'';
+    if(el>=__total){ stopSpin(); return; }
+    const delay = 45 + 375*Math.pow(p, 3.2);
+    spinTimer=setTimeout(tick, delay);
+  })();
+  setTimeout(stopSpin, 12000);
+}
+function stopSpin(){ window.__spinActive=false; if(spinTimer){ clearInterval(spinTimer); clearTimeout(spinTimer); spinTimer=null; } }
+let SYNC_READY2=false;
+function startSync(){
+  if(SYNC_READY2) return; SYNC_READY2=true; SYNC_READY=true;
+  // 主要通道：MQTT over WebSocket（即時推送，約 0.1–0.3 秒）
+  RT.init({
+    room: ROOM,
+    onMessage: (raw,o)=>{ handleRemote(raw, {retained:!!(o&&o.retained)}); },
+    onStatus: (ok)=>{ window.__rtConnected=ok; if(ok && !bootDone) setTimeout(()=>{ bootDone=true; }, 2500); }
+  });
+  // 後備通道：ntfy SSE（一條長連線，唔輪詢）
+  try{
+    const es=new EventSource('https://ntfy.sh/'+ROOM+'/sse?since=30s');
+    es.onmessage=(e)=>{ try{ const d=JSON.parse(e.data); if(d.event==='message'&&d.message) handleRemote(d.message,{mid:d.id,retained:false}); }catch(err){} };
+  }catch(e){}
+}
+startSync();
+let last=null;
+
+/* ---------- 星塵背景 ---------- */
+const cv=$('#sky'), ctx=cv.getContext('2d');
+let W=0,H=0,parts=[],burst=[],raf=null;
+function resize(){ W=cv.width=innerWidth*devicePixelRatio; H=cv.height=innerHeight*devicePixelRatio; cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; }
+resize(); addEventListener('resize',resize);
+for(let i=0;i<160;i++) parts.push({x:Math.random(),y:Math.random(),r:Math.random()*1.8+.3,s:Math.random()*.00035+.00008,a:Math.random()*.6+.2});
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  parts.forEach(p=>{
+    p.y-=p.s; if(p.y<0){p.y=1;p.x=Math.random();}
+    ctx.beginPath(); ctx.arc(p.x*W,p.y*H,p.r*devicePixelRatio,0,7); ctx.fillStyle=`rgba(255,255,255,${p.a})`; ctx.fill();
+  });
+  burst=burst.filter(b=>b.life>0);
+  burst.forEach(b=>{
+    b.x+=b.vx; b.y+=b.vy; b.vy+=0.12; b.life-=1; b.rot+=b.vr;
+    ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.rot);
+    ctx.fillStyle=b.c; ctx.globalAlpha=Math.max(0,b.life/b.max); ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);
+    ctx.restore();
+  });
+  raf=requestAnimationFrame(loop);
+}
+loop();
+function confetti(n=160){
+  const colors=['#E7C877','#C9A227','#5AC8FA','#FF3EA5','#9B7BFF','#FFFFFF'];
+  for(let i=0;i<n;i++){
+    burst.push({x:W/2+(Math.random()-.5)*W*.5,y:H*.42,vx:(Math.random()-.5)*14*devicePixelRatio,vy:(-Math.random()*14-4)*devicePixelRatio,
+      w:(6+Math.random()*8)*devicePixelRatio,h:(4+Math.random()*6)*devicePixelRatio,c:colors[(Math.random()*colors.length)|0],rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:120,max:120});
+  }
+}
+
+/* ---------- 音效 ---------- */
+let ac=null, master=null, rollTimer=null, ambientNodes=[];
+function initAudio(){
+  if(ac) { if(ac.state==='suspended') ac.resume(); return; }
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain(); master.gain.value=.35; master.connect(ac.destination);
+  // ambient pad
+  [55,82.5,110].forEach((f,i)=>{
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.type='sine'; o.frequency.value=f;
+    g.gain.value=0.035/(i+1);
+    const lfo=ac.createOscillator(), lg=ac.createGain();
+    lfo.frequency.value=0.05+i*0.02; lg.gain.value=0.012;
+    lfo.connect(lg); lg.connect(g.gain);
+    o.connect(g); g.connect(master); o.start(); lfo.start();
+    ambientNodes.push(o,lfo);
+  });
+}
+function tone(freq,dur,type='sine',vol=.12){
+  if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);
+  o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime+dur+.02);
+}
+let NOISE_BUF=null;
+function makeNoise(){
+  if(!ac||NOISE_BUF) return;
+  const n=Math.floor(ac.sampleRate*0.06); NOISE_BUF=ac.createBuffer(1,n,ac.sampleRate);
+  const d=NOISE_BUF.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+}
+function noise(dur=.05,vol=.08){
+  if(!ac) return;
+  if(!NOISE_BUF) makeNoise();
+  const src=ac.createBufferSource(); src.buffer=NOISE_BUF;
+  const g=ac.createGain(); g.gain.value=vol;
+  const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=1200;
+  src.connect(f); f.connect(g); g.connect(master); src.start();
+}
+function startRoll(){ stopRoll(); rollTimer=setInterval(()=>{ noise(.03,.06); tone(180+Math.random()*120,.05,'square',.05); },80); }
+function stopRoll(){ if(rollTimer){clearInterval(rollTimer); rollTimer=null;} }
+function fanfare(){
+  const seq=[523,659,784,1047,1319];
+  seq.forEach((f,i)=>setTimeout(()=>{ tone(f,.5,'triangle',.16); tone(f/2,.5,'sine',.08); },i*110));
+  setTimeout(()=>{ [1047,1319,1568].forEach(f=>tone(f,.8,'sine',.12)); },600);
+}
+
+/* ---------- 畫面 ---------- */
+function renderResult(rec){
+  last=rec;
+  $('#view').innerHTML=`<div class="no flash">${rec.n}</div><div class="tb">枱 ${rec.t}</div><div class="ch">${rec.c}</div><div class="pz">${rec.prize}</div>`;
+  fanfare(); confetti(200);
+}
+let lastId=null;
+function renderResult(rec,silent){
+  last=rec; PHASE='result';
+  $('#label').textContent='恭喜你！！';
+  $('#view').innerHTML=`<div class="resultZoom"><div class="chTop">${rec.c}</div><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="pz">${rec.prize}</div>`+(rec.desc?`<div class="ch" style="margin-top:10px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
+  if(!silent){ fanfare(); confetti(200); }
+}
+function loadState(){
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY)||'{}');
+    if(s.log&&s.log.length){
+      $('#ticker').innerHTML=s.log.slice(-5).reverse().map(r=>`<div class="chip"><b>枱 ${r.t} · ${r.n}</b><span>${r.prize}${r.c?' · '+r.c:''}</span></div>`).join('');
+      const lastRec=s.log[s.log.length-1];
+      if(lastRec && lastRec.id!==lastId){ lastId=lastRec.id; renderResult(lastRec); }
+    }
+  }catch(e){}
+}
+function tick(){ $('#clock').textContent=new Date().toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'}); }
+tick(); setInterval(tick,15000);
+setInterval(()=>{
+  const el=document.getElementById('conn'); if(!el) return;
+  const ok=window.__rtConnected || (window.__lastMsgAt && (Date.now()-window.__lastMsgAt<120000));
+  el.textContent=ok?'● 已連線':'● 未連線（等控制台）';
+  el.style.color=ok?'#7ee2b8':'rgba(255,255,255,.45)';
+},3000);
+
+if(ch){
+  ch.onmessage=(ev)=>{
+    const m=ev.data||{};
+    if(m.type==='rolling'&&m.entry){
+      $('#view').innerHTML=`<div class="no pulse">${m.entry.n}</div><div class="tb">枱 ${m.entry.t}</div><div class="ch">${m.entry.c||''}</div><div class="pz">${m.prize||''}</div>`;
+      startRoll();
+      return;
+    }
+    if(m.type==='result'&&m.rec){ stopRoll(); lastId=m.rec.id||lastId; renderResult(m.rec); loadState(); return; }
+    if(m.type==='release'){ last=null; lastId=null; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; loadState(); return; }
+  };
+}
+window.addEventListener('storage',e=>{ if(e.key===KEY) loadState(); });
+setInterval(loadState, 1200);
+
+/* 保持螢幕唔睡 */
+let wakeLock=null;
+async function keepAwake(){
+  try{
+    if('wakeLock' in navigator){ wakeLock=await navigator.wakeLock.request('screen'); }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') keepAwake(); });
+
+/* 開始 */
+function reqFS(){
+  const el=document.documentElement;
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;
+  if(!fn) return null;
+  try{ return fn.call(el,{navigationUI:'hide'}); }catch(e){ return null; }
+}
+function fsHint(){
+  if(document.fullscreenElement) return;
+  let b=$('#fsBtn');
+  if(!b){
+    b=document.createElement('button');
+    b.id='fsBtn'; b.textContent='⛶ 進入全螢幕';
+    b.style.cssText='position:fixed;right:22px;bottom:22px;z-index:30;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;background:linear-gradient(135deg,#e3c45a,#C9A227);color:#241f07;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+    b.onclick=()=>{ const p=reqFS(); if(p&&p.catch) p.catch(()=>{}); setTimeout(()=>{ if(document.fullscreenElement){ b.remove(); } },600); };
+    document.body.appendChild(b);
+  }
+}
+$('#btnStartBig').onclick=()=>{
+  reqFS();                    // 立即請求（保留使用者手勢）
+  initAudio();
+  keepAwake();
+  $('#start').classList.add('hidden');
+  if(__pendingBingo){
+    if(__pendingBingo.type==='bingo'){ bingoMode('bingo'); bingoRender(__pendingBingo.list||[], __pendingBingo.last, true); }
+    else { bingoMode(__pendingBingo.m||'draw'); }
+    __pendingBingo=null;
+  }
+  loadState();
+  try{ RT.send({type:'hello', t:Date.now()}); }catch(e){}
+  if(lastGift){ renderGift(lastGift); }
+  confetti(80);
+  tone(660,.25,'sine',.12);
+  setTimeout(()=>tone(880,.35,'sine',.12),160);
+  setTimeout(()=>{ if(!document.fullscreenElement) fsHint(); }, 900);
+};
+
+
+/* ---------- BINGO ---------- */
+var __bingoLast=null, __pendingBingo=null, __lastTs=0;
+function bingoMode(mode){
+  var sc=document.getElementById('bingoScene');
+  if(!sc) return;
+  if(mode==='bingo'){ sc.classList.add('on'); }
+  else if(mode==='draw'){ sc.classList.remove('on'); }
+  else { sc.classList.add('on'); }
+}
+function bingoSound(){
+  if(!ac) return;
+  try{
+    noise(.26,.28);
+    tone(96,.9,'sine',.34);
+    tone(140,.5,'triangle',.18);
+    setTimeout(()=>tone(70,.8,'sine',.22),40);
+    setTimeout(()=>tone(1046,.18,'triangle',.12),60);
+    setTimeout(()=>tone(1318,.18,'triangle',.11),130);
+    setTimeout(()=>tone(1568,.20,'triangle',.11),200);
+    setTimeout(()=>tone(2093,.26,'triangle',.10),280);
+    setTimeout(()=>tone(2637,.30,'sine',.07),370);
+  }catch(e){}
+}
+function bingoRender(list, last, silent){
+  var tiles=document.getElementById('bTiles');
+  var num=document.getElementById('bNum');
+  if(!tiles||!num) return;
+  document.getElementById('bCount').textContent='已抽 '+list.length+' / 100';
+  var show = list.length>24 ? list.slice(list.length-24) : list;
+  var animating = (last!=null && !silent && last!==__bingoLast);
+  tiles.innerHTML = show.map(function(n){
+    var isNew = (n===last && animating);
+    return '<div class="btile'+(isNew?' pending':'')+'">'+String(n).padStart(2,'0')+'</div>';
+  }).join('');
+  if(last==null){ num.className='idle'; num.textContent='BINGO'; return; }
+  if(!animating){ num.className=''; num.textContent=last; __bingoLast=last; return; }
+  __bingoLast=last;
+  bingoSound();
+  bingoFly(last);
+  num.className=''; num.textContent=last;
+  num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+  var ring=document.getElementById('bRing');
+  ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+  var rays=document.getElementById('bRays');
+  rays.classList.remove('go'); void rays.offsetWidth; rays.classList.add('go');
+  setTimeout(function(){
+    var el=tiles.querySelector('.btile.pending');
+    if(el){ el.classList.remove('pending'); el.classList.add('new'); }
+  }, 800);
+}
+function bingoFly(n){
+  var numEl=document.getElementById('bNum');
+  var tiles=document.getElementById('bTiles');
+  if(!numEl||!tiles) return;
+  var a=numEl.getBoundingClientRect(), b=tiles.getBoundingClientRect();
+  var el=document.createElement('div');
+  el.className='flynum';
+  el.textContent=String(n).padStart(2,'0');
+  el.style.left=(a.left+a.width/2)+'px';
+  el.style.top=(a.top+a.height/2)+'px';
+  document.body.appendChild(el);
+  var dx=(b.left+b.width/2)-(a.left+a.width/2);
+  var dy=(b.top+Math.min(60,b.height/2))-(a.top+a.height/2);
+  setTimeout(function(){
+    el.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.16)';
+    el.style.opacity='0.12';
+  }, 40);
+  setTimeout(function(){ el.remove(); }, 1100);
+}
+
+loadState();
+})();
+</script>
+</body>
+</html>
