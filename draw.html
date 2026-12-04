@@ -255,7 +255,7 @@ function load(){
   try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.prizes) S=s; }catch(e){}
   /* FIX: 以名稱對回 PDF 原始編號，刪除獎品後唔會再出現圖片錯配 */
   try{ (function(){ var CAN={}; ["全車精洗 + 室內奈米霧化消毒","全車水晶打蠟","凡高廚房 · 2 位免費午餐／海鮮拼盤","XS 增肌易","The Holiday Cheers Gift Box","洪家班茅台鎮醬香白酒 · 洪匠（5 年陳釀勾調）","象拔蚌刺身","Winter Wonderland Christmas Hamper","洪家班茅台鎮醬香白酒 · 金匠（10 年陳釀勾調）","海味禮盒","珍品鮑盆菜（中）","鐵板班馬瀨尿蝦套餐（2 位）","小紅書博主宣傳套餐 · 3 位（10,000+ 粉絲）","小紅書博主宣傳套餐 · 7 位（10,000+ 粉絲）","小紅書博主宣傳套餐 · 10 位（10,000+ 粉絲）","Lutra AI Tap Card 3 個月試用","家庭飲水機","餐廳濾水系統","生意興隆宴","秋冬金蛇宴套餐","廣東名門龍蝦乳豬宴一席"].forEach(function(n,i){ CAN[n]='z'+(i+1); });
-    if(S.prizes&&S.prizes.length){ var used={}; S.prizes.forEach(function(p){ var id=CAN[p.name]; if(id&&!used[id]){ p.id=id; used[id]=1; } }); } })(); }catch(e){}
+    if(S.prizes&&S.prizes.length){ var used={}; S.prizes.forEach(function(p){ var id=CAN[p.name]; if(id&&!used[id]){ p.id=id; used[id]=1; } }); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e2){} } })(); }catch(e){}
 
   (function(){var B='https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/prizes/';try{S.prizes.forEach(function(p){if(!p.image||/^z\d+$/.test(p.id)){p.image=B+p.id+'.jpg';}});}catch(e){}})();
   if(!S.prizes.length){
