@@ -80,7 +80,7 @@
     </details>
   </div>
 
-  <div class="search"><input type="text" id="q" placeholder="搜尋姓名、分會或枱號…"></div>
+  <div class="search"><input type="text" id="q" placeholder="搜尋姓名、分會、枱號或電話…"></div>
   <div class="filters" id="filters">
     <button data-f="all" class="on">全部</button>
     <button data-f="todo">未發送</button>
@@ -222,7 +222,10 @@
         if (!f) return true;
         if (x.name.toLowerCase().indexOf(f) >= 0) return true;
         if (String(x.chapter).toLowerCase().indexOf(f) >= 0) return true;
-        return x.rows.some(function(r){ return String(r.t) === f; });
+        if (x.rows.some(function(r){ return String(r.t) === f; })) return true;
+        var fd = f.replace(/\D/g, "");
+        if (fd.length >= 3) { var ph = String(phones[x.h] || "").replace(/\D/g, ""); if (ph && ph.indexOf(fd) >= 0) return true; }
+        return false;
       });
       statsEl.textContent = "顯示 " + shown.length + " 位 · 共 " + shown.reduce(function(n,x){ return n + x.rows.length; }, 0) + " 張 · 已發送 " + sentCount() + " / " + holders.length;
       if (!shown.length){ listEl.innerHTML = '<div class="empty">搵唔到</div>'; return; }
