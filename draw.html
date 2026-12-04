@@ -300,7 +300,7 @@ function load(){
   }
   S.drawn=S.drawn||{}; S.log=S.log||[]; S.sel=S.sel||S.prizes[0].id;
   S.prizes.forEach(function(pp){
-    if(/^z\d+$/.test(pp.id)) pp.image='https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/prizes/z'+pp.id.slice(1)+'.jpg';
+    if(/^z\d+$/.test(pp.id)) pp.image='';
   });
 }
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
