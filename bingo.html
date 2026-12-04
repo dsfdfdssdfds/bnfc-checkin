@@ -76,7 +76,12 @@
   </div>
 
   <div class="card">
-    <div class="grid100" id="grid"></div>
+    <div id="lastBox" style="text-align:center;margin:2px 0 12px">
+      <div class="stat" style="margin:0 0 6px">最近抽出</div>
+      <div id="lastNo" style="font-size:54px;font-weight:900;line-height:1;color:var(--g)">—</div>
+    </div>
+    <button class="btn" id="btnRandom" style="width:100%;padding:20px;font-size:22px;font-weight:900;letter-spacing:2px;border-radius:16px">抽號碼</button>
+    <div class="grid100" id="grid" style="margin-top:14px"></div>
     <div class="stat" id="stat">撳號碼即場揭號；抽過會變灰。</div>
     <div class="row">
       <button class="btn ghost" id="btnUndo">撤回上一個</button>
@@ -88,6 +93,7 @@
     <div class="hint">
       · 電視請開 <b>checkin.bnfc.hk/stage/</b>（同抽獎同一個畫面，會自動切換）。<br>
       · 按「顯示抽獎」會切返抽獎畫面；按「顯示 BINGO」切返 Bingo。<br>
+      · 按「抽號碼」＝系統由 1–100 隨機抽一個未抽過的號碼；亦可以直接撳格手動抽。<br>
       · 抽過的號碼會保留，切換畫面不會遺失。
     </div>
   </div>
@@ -135,13 +141,24 @@
       b.classList.toggle('drawn', list.indexOf(Number(b.dataset.n))>=0);
     });
     document.getElementById('count').textContent='已抽 '+list.length+' / 100';
-    document.getElementById('stat').textContent = list.length? ('已抽 '+list.length+' 個號碼') : '撳號碼即場揭號；抽過會變灰。';
+    document.getElementById('stat').textContent = list.length? ('已抽 '+list.length+' 個號碼，仲有 '+(100-list.length)+' 個未抽') : '按「抽號碼」隨機抽，或直接撳號碼；抽過會變灰、唔會重複。';
+    var ln=document.getElementById('lastNo');
+    if(ln) ln.textContent = list.length? list[list.length-1] : '—';
   }
 
   function draw(n){
     if(list.indexOf(n)>=0) return;
     list.push(n); save(); render(); push(n);
   }
+  /* 抽號碼：1–100 隨機，唔會重複 */
+  function randomDraw(){
+    var left=[];
+    for(var i=1;i<=100;i++){ if(list.indexOf(i)<0) left.push(i); }
+    if(!left.length){ document.getElementById('stat').textContent='1–100 已經全部抽完（可按「重設這一局」重新開始）'; return; }
+    var n=left[Math.floor(Math.random()*left.length)];
+    draw(n);
+  }
+  document.getElementById('btnRandom').onclick=randomDraw;
   function push(last){
     try{ RT.send({type:'bingo', list:list.slice(), last:last||null, at:new Date().toISOString()}, true); }catch(e){}
   }
