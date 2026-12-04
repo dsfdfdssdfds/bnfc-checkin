@@ -151,6 +151,8 @@
           <button class="btn ghost" id="btnExtra">補抽</button>
           <button class="drawbtn" id="btnNext">抽下一個</button>
         </div>
+        <button class="btn ghost" id="btnNextPrize" style="width:100%;margin-top:10px;padding:14px;font-size:15px">下一個獎品 →</button>
+        <div id="tvState" class="small" style="text-align:center;margin:8px 0 0;color:#6b7390"></div>
         <button id="btnReset" style="width:100%;margin-top:12px;padding:13px;font-size:14px;font-weight:700;color:#fff;background:#8e1f1f;border:0;border-radius:12px;letter-spacing:1px">重設抽獎（清空名單）</button>
         <button class="btn ghost" id="btnStage2" style="width:100%;margin-top:10px;padding:14px;font-size:15px">開啟大螢幕（投影用）</button>
       </div>
@@ -201,6 +203,17 @@ RT.init({room:ROOM,
   onMessage:function(raw){
     try{
       var m=JSON.parse(raw);
+      if(m.type==='tvshow'){
+        var el=document.getElementById('tvState');
+        var cur=prizeById(S.sel);
+        if(el&&cur){
+          var tn=(m.gift&&m.gift.name)||'';
+          var ok=(tn===cur.name);
+          el.style.color=ok?'#12805c':'#c62828';
+          el.textContent=ok?('● 電視同步顯示：'+cur.name):('⚠ 電視顯示「'+tn+'」，請再按「下一個獎品 →」或重新揀獎品');
+        }
+        return;
+      }
       if(m.type==='hello'){
         var p=prizeById(S.sel);
         RT.send({type:'mode', m:'draw', t:Date.now()}, true);
@@ -222,15 +235,16 @@ function pushSync(p){
   if(!p) return;
   const __left=Math.max(0,(p.total||0)-prizeUsed(p.id));
   pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
-  pushRemote({type:'sync', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
+  pushRemote({type:'sync', t:Date.now(), gift:{id:p.id, name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
 }
 /* 操作員明確揀／換獎品：電視一定要跟住轉 */
 function pushAnnounce(p){
   if(!p) return;
   const __left=Math.max(0,(p.total||0)-prizeUsed(p.id));
   lastGiftPush=null;
+  var _ts=document.getElementById('tvState'); if(_ts){ _ts.style.color='#6b7390'; _ts.textContent='… 已通知電視，等確認'; }
   pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
-  pushRemote({type:'announce', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
+  pushRemote({type:'announce', t:Date.now(), gift:{id:p.id, name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
 }
 
 let ENTRIES=[];
@@ -248,6 +262,8 @@ function load(){
   });
 }
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+/* 另一個分頁改過名單：跟返最新，避免兩個控制台唔一致 */
+window.addEventListener('storage',function(e){ if(e.key===KEY){ try{ load(); render(); }catch(err){} } });
 const API='https://bnfc-checkin-api.onrender.com';
 let CHECKED=null, CHK_AT=0, CHK_FAIL=0;
 const checkedIn=e=>!!(CHECKED && CHECKED.has(String(e.k||'')));
@@ -389,7 +405,8 @@ async function drawOne(extra){
   if(!extra && used>=p.total){
     const anyLeft=S.prizes.some(x=>prizeUsed(x.id)<x.total);
     if(!anyLeft){ alert('所有禮品已抽完；可撳「補抽」，或去「禮品」加數量'); return; }
-    nextGift(); return;
+    alert('「'+p.name+'」已抽完 '+p.total+' 份。\n請按「下一個獎品 →」繼續（控制台唔會自動跳）');
+    return;
   }
 
   const btn=$('#btnNext'), btnX=$('#btnExtra'); btn.disabled=true; if(btnX) btnX.disabled=true;
@@ -423,8 +440,8 @@ $('#btnNext').onclick=()=>{
     let p=prizeById(S.sel);
     if(p && prizeUsed(p.id)>=p.total){
       const anyLeft=S.prizes.some(x=>prizeUsed(x.id)<x.total);
-      if(anyLeft) nextGift();
-      p=prizeById(S.sel);
+      alert('「'+p.name+'」已抽完 '+p.total+' 份。\n'+(anyLeft?'請按「下一個獎品 →」繼續。':'所有禮品已抽完。'));
+      return;
     }
     if(!p) return;
     announced=true;
@@ -438,6 +455,7 @@ $('#btnNext').onclick=()=>{
   drawOne(false);
 };
 $('#btnExtra').onclick=()=>drawOne(true);
+(function(){ var b=document.getElementById('btnNextPrize'); if(b) b.onclick=function(){ nextGift(); }; })();
 let announced=false;
 /* 重設抽獎：連按兩下確認 */
 let rstT=0;
@@ -461,17 +479,16 @@ let rstT=0;
   b.ondblclick=function(ev){ ev.preventDefault(); };
 })();
 
+/* 只行一步：唔會跳過任何獎品，唔會自動前進 */
 function nextGift(){
   if(!S.prizes.length) return;
   announced=false;
   const b=$('#btnNext'); if(b){ b.textContent='抽下一個'; b.classList.remove('ready'); }
-  const idx=S.prizes.findIndex(x=>x.id===S.sel);
-  for(let k=1;k<=S.prizes.length;k++){
-    const cand=S.prizes[(idx+k)%S.prizes.length];
-    if(prizeUsed(cand.id)<cand.total){ S.sel=cand.id; save(); render(); animateGift(); pushAnnounce(cand); return; }
-  }
-  // all full
-  render();
+  let idx=S.prizes.findIndex(x=>x.id===S.sel); if(idx<0) idx=0;
+  const n=S.prizes.length;
+  idx=(idx+1)%n;
+  const cand=S.prizes[idx];
+  S.sel=cand.id; save(); render(); animateGift(); pushAnnounce(cand);
 }
 function animateGift(){
   const el=$('#carousel'); if(!el) return;
@@ -536,7 +553,8 @@ $('#btnPrizes').onclick=()=>{
       const desc=(row.querySelector('.pzDesc').value||'').trim();
       const image=(row.querySelector('.pzImg').value||'').trim();
       const total=Math.max(1,parseInt(row.querySelector('.pzTotal').value||'1',10)||1);
-      if(name) ps.push({id:'p'+(i+1),name,desc,image,total});
+      const old=(S.prizes[i]||{});
+      if(name) ps.push({id:old.id||('p'+(i+1)),name,desc,image,total,value:old.value||null,sponsor:old.sponsor||'',chapter:old.chapter||''});
     });
     if(ps.length){ S.prizes=ps; if(!ps.find(p=>p.id===S.sel)) S.sel=ps[0].id; save(); lastGiftPush=null; render(); }
     $('#modal').classList.remove('on');
