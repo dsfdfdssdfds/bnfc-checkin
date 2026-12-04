@@ -3,7 +3,7 @@
 <head>
 <script>/* bnfc_ver_guard */
 (function(){
-  var V='12', K='bnfc_ver_stage';
+  var V='13', K='bnfc_ver_stage';
   try{
     if(localStorage.getItem(K)!==V && !/[?&]v=/.test(location.search)){
       localStorage.setItem(K,V);
@@ -159,6 +159,7 @@ const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m'
 const TOPIC=ROOM;
 const seen=new Set();
 let SYNC_READY=false, SPIN_MIN=3600, spinStartAt=0, resultTimer=null, pendingId=null, bootDone=false;
+let PHASE='idle';   /* idle | gift | spin | result */
 function seenBefore(id){
   if(!id) return false;
   if(seen.has(id)) return true;
@@ -171,7 +172,7 @@ function handleRemote(raw, opt){
   opt=opt||{};
   let m; try{ m=JSON.parse(raw); }catch(e){ return; }
   var __notStarted = (function(){ var el=document.getElementById('start'); return !!(el && !el.classList.contains('hidden')); })();
-  if(m.type==='mode'||m.type==='gift'){
+  if(m.type==='mode'||m.type==='gift'||m.type==='announce'||m.type==='sync'){
     if(!m.t) return;                 // 舊格式殘留訊息，一律忽略
     if(m.t < __lastTs) return;       // 比目前已套用嘅更舊：忽略
     __lastTs = m.t;
@@ -181,14 +182,16 @@ function handleRemote(raw, opt){
     if(m.type==='mode'){ bingoMode(m.m||'draw'); return; }
     bingoMode('bingo'); bingoRender(m.list||[], m.last, !!opt.retained); return;
   }
-  if(m.type==='gift'){ lastGift=m.gift; if(!spinTimer) renderGift(m.gift); return; }
+  if(m.type==='announce'){ lastGift=m.gift; if(PHASE!=='spin') renderGift(m.gift); return; }
+  if(m.type==='sync'){ lastGift=m.gift; if(PHASE==='idle') renderGift(m.gift); return; }
+  if(m.type==='gift'){ lastGift=m.gift; if(PHASE==='idle'||PHASE==='gift') renderGift(m.gift); return; }
   if(opt.retained && bootDone) return;   // 重連時唔好被舊嘅保留訊息蓋過現況
   if(seenBefore(m.id||opt.mid)) return;
   try{ window.__lastRemote=raw; window.__lastMsgAt=Date.now(); window.__remoteCount=(window.__remoteCount||0)+1; }catch(e){}
   if(m.type==='result'&&m.rec){ queueResult(m.rec, !!opt.retained); return; }
-  if(m.type==='gift'){ lastGift=m.gift; if(!spinTimer) renderGift(m.gift); return; }
+  
   if(m.type==='spin'){ if(!resultTimer) startSpin(m.prize||'', m.ms||SPIN_MIN); return; }
-  if(m.type==='release'){ last=null; lastId=null; $('#label').textContent='今 次 獎 品'; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
+  if(m.type==='release'){ PHASE='idle'; last=null; lastId=null; $('#label').textContent='今 次 獎 品'; $('#view').innerHTML='<div class="idle">準備抽獎…</div>'; return; }
 }
 function queueResult(rec, silent){
   if(pendingId && rec.id && pendingId===rec.id && resultTimer) return;
@@ -214,6 +217,7 @@ function showResult(rec, silent){
 let ENTRIES=[], spinTimer=null, lastGift=null, lastMsgId=null;
 function renderGift(g){
   if(!g) return;
+  PHASE='gift';
   $('#label').textContent='今 次 獎 品';
   const leftBadge = (g.total>1 && typeof g.left==='number')
     ? '<div class="gleft">剩 '+g.left+' / '+g.total+' 件</div>' : '';
@@ -230,6 +234,7 @@ fetch('/entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=
 function startSpin(prize, ms){
   if(window.__spinActive) return;   // 已經轉緊：唔好跳兩次
   window.__spinActive = true;
+  PHASE='spin';
   stopSpin(); startRoll();
   spinStartAt=Date.now();
   clearTimeout(resultTimer); resultTimer=null;
@@ -355,7 +360,7 @@ function renderResult(rec){
 }
 let lastId=null;
 function renderResult(rec,silent){
-  last=rec;
+  last=rec; PHASE='result';
   $('#label').textContent='恭喜你！！';
   $('#view').innerHTML=`<div class="resultZoom"><div class="chTop">${rec.c}</div><div class="no">${rec.n}</div><div class="tb">枱 ${rec.t}</div></div><div class="pz">${rec.prize}</div>`+(rec.desc?`<div class="ch" style="margin-top:10px;font-size:clamp(15px,1.4vw,20px)">${rec.desc}</div>`:'');
   if(!silent){ fanfare(); confetti(200); }
