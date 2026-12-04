@@ -3,7 +3,7 @@
 <head>
 <script>/* bnfc_ver_guard */
 (function(){
-  var V='13', K='bnfc_ver_draw';
+  var V='14', K='bnfc_ver_draw';
   try{
     if(localStorage.getItem(K)!==V && !/[?&]v=/.test(location.search)){
       localStorage.setItem(K,V);
@@ -151,6 +151,7 @@
           <button class="btn ghost" id="btnExtra">補抽</button>
           <button class="drawbtn" id="btnNext">抽下一個</button>
         </div>
+        <button id="btnReset" style="width:100%;margin-top:12px;padding:13px;font-size:14px;font-weight:700;color:#fff;background:#8e1f1f;border:0;border-radius:12px;letter-spacing:1px">重設抽獎（清空名單）</button>
         <button class="btn ghost" id="btnStage2" style="width:100%;margin-top:10px;padding:14px;font-size:15px">開啟大螢幕（投影用）</button>
       </div>
 
@@ -195,7 +196,7 @@ const ROOM=(new URLSearchParams(location.search).get('t'))||'bnfc-draw-7f3k9q2m'
 const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('bnfc-draw') : null;
 RT.init({room:ROOM,
   onStatus:function(ok){
-    if(ok){ setTimeout(function(){ try{ lastGiftPush=null; maybePushGift(prizeById(S.sel)); }catch(e){} }, 900); }
+    if(ok){ setTimeout(function(){ try{ pushSync(prizeById(S.sel)); }catch(e){} }, 900); }
   },
   onMessage:function(raw){
     try{
@@ -205,7 +206,7 @@ RT.init({room:ROOM,
         RT.send({type:'mode', m:'draw', t:Date.now()}, true);
         if(p){
           var left=Math.max(0,(p.total||0)-prizeUsed(p.id));
-          RT.send({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:left, image:p.image||''}}, true);
+          RT.send({type:'sync', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:left, image:p.image||''}}, true);
         }
       }
     }catch(e){}
@@ -216,16 +217,20 @@ function pushRemote(payload, retain){
   RT.send(payload, retain);
 }
 let lastGiftPush=null;
-function maybePushGift(p){
+/* 只在畫面上乜都未顯示時用嚟對齊，唔會改走電視已顯示嘅獎品 */
+function pushSync(p){
   if(!p) return;
-  // 抽獎後 6 秒內唔好推送獎品畫面，否則會蓋過中獎結果
-  if(window.__lastDrawAt && (Date.now()-window.__lastDrawAt) < 6000) return;
-  const sig=p.id+'|'+p.name+'|'+(p.image||'').length+'|'+(p.desc||'')+'|'+(p.sponsor||'')+'|'+Math.max(0,(p.total||0)-prizeUsed(p.id));
-  if(sig===lastGiftPush) return;
-  lastGiftPush=sig;
   const __left=Math.max(0,(p.total||0)-prizeUsed(p.id));
   pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
-  pushRemote({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
+  pushRemote({type:'sync', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
+}
+/* 操作員明確揀／換獎品：電視一定要跟住轉 */
+function pushAnnounce(p){
+  if(!p) return;
+  const __left=Math.max(0,(p.total||0)-prizeUsed(p.id));
+  lastGiftPush=null;
+  pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
+  pushRemote({type:'announce', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
 }
 
 let ENTRIES=[];
@@ -314,7 +319,6 @@ function render(){
     $('#gMeta').textContent=`已抽 ${base} / ${p.total}`+(extras?` · 補抽 ${extras}`:'')+(left?` · 仲有 ${left} 個`:' · 已完成');
     $('#gBar').style.width=Math.min(100,Math.round(base/p.total*100))+'%';
     $('#gDots').innerHTML=S.prizes.map(x=>`<b class="${x.id===p.id?'on':''}"></b>`).join('');
-    maybePushGift(p);
   }
 
   const h=$('#history');
@@ -347,8 +351,8 @@ function render(){
       return `<div class="row" data-pick="${p.id}"${on}><div><b>${p.name}</b></div><div class="small muted">共 ${p.total} · 已抽 ${used} · 剩 ${Math.max(0,p.total-used)}</div></div>`;
     }).join('') : '<div class="small muted">未有禮品，按「編輯」加入</div>';
     gl.querySelectorAll('[data-pick]').forEach(r=>r.onclick=()=>{
-      S.sel=r.dataset.pick; save(); render();
-      try{ RT.send({type:'mode', m:'draw', t:Date.now()}, true); }catch(e){}
+      S.sel=r.dataset.pick; announced=false; const _bn=$('#btnNext'); if(_bn){ _bn.textContent='抽下一個'; _bn.classList.remove('ready'); } save(); render();
+      try{ pushAnnounce(prizeById(S.sel)); }catch(e){}
     });
   }
 }
@@ -390,9 +394,7 @@ async function drawOne(extra){
 
   const btn=$('#btnNext'), btnX=$('#btnExtra'); btn.disabled=true; if(btnX) btnX.disabled=true;
   const label=extra? p.name+'（補抽）' : p.name;
-  const __l2=Math.max(0,(p.total||0)-prizeUsed(p.id));
-  pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
-  pushRemote({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:__l2, image:p.image||''}}, true);
+  pushAnnounce(p);
   pushRemote({type:'spin', prize:label, ms:3600});
   const res=$('#lastResult');
   let done=false;
@@ -426,7 +428,7 @@ $('#btnNext').onclick=()=>{
     }
     if(!p) return;
     announced=true;
-    pushRemote({type:'gift', t:Date.now(), gift:{name:p.name, desc:p.desc||'', image:p.image||''}}, true);
+    pushAnnounce(p);
     const b=$('#btnNext'); b.textContent='抽！'; b.classList.add('ready');
     animateGift();
     return;
@@ -437,6 +439,27 @@ $('#btnNext').onclick=()=>{
 };
 $('#btnExtra').onclick=()=>drawOne(true);
 let announced=false;
+/* 重設抽獎：連按兩下確認 */
+let rstT=0;
+(function(){
+  const b=document.getElementById('btnReset'); if(!b) return;
+  const LABEL='重設抽獎（清空名單）';
+  b.onclick=function(){
+    if(Date.now()-rstT>4000){
+      rstT=Date.now(); b.textContent='再按一次確認重設'; b.style.background='#c62828';
+      setTimeout(function(){ if(Date.now()-rstT>=3900) b.textContent=LABEL; },4200);
+      return;
+    }
+    rstT=0; b.textContent=LABEL;
+    S.log=[]; S.drawn={}; S.sel=(S.prizes[0]&&S.prizes[0].id)||S.sel; announced=false; save();
+    const nb=document.getElementById('btnNext'); if(nb){ nb.textContent='抽下一個'; nb.classList.remove('ready'); }
+    const res=document.getElementById('lastResult'); if(res) res.innerHTML='<div class="muted">未有結果</div>';
+    render();
+    try{ pushRemote({type:'release', t:Date.now()}); }catch(e){}
+    try{ pushAnnounce(prizeById(S.sel)); }catch(e){}
+  };
+  b.ondblclick=function(ev){ ev.preventDefault(); };
+})();
 
 function nextGift(){
   if(!S.prizes.length) return;
@@ -445,7 +468,7 @@ function nextGift(){
   const idx=S.prizes.findIndex(x=>x.id===S.sel);
   for(let k=1;k<=S.prizes.length;k++){
     const cand=S.prizes[(idx+k)%S.prizes.length];
-    if(prizeUsed(cand.id)<cand.total){ S.sel=cand.id; save(); render(); animateGift(); return; }
+    if(prizeUsed(cand.id)<cand.total){ S.sel=cand.id; save(); render(); animateGift(); pushAnnounce(cand); return; }
   }
   // all full
   render();
