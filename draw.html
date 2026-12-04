@@ -3,7 +3,7 @@
 <head>
 <script>/* bnfc_ver_guard */
 (function(){
-  var V='14', K='bnfc_ver_draw';
+  var V='15', K='bnfc_ver_draw';
   try{
     if(localStorage.getItem(K)!==V && !/[?&]v=/.test(location.search)){
       localStorage.setItem(K,V);
@@ -253,7 +253,11 @@ let S={prizes:[], drawn:{}, log:[], sel:null};
 
 function load(){
   try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.prizes) S=s; }catch(e){}
-  (function(){var B='https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/prizes/';try{S.prizes.forEach(function(p){if(!p.image){p.image=B+p.id+'.jpg';}});}catch(e){}})();
+  /* FIX: 以名稱對回 PDF 原始編號，刪除獎品後唔會再出現圖片錯配 */
+  try{ (function(){ var CAN={}; ["全車精洗 + 室內奈米霧化消毒","全車水晶打蠟","凡高廚房 · 2 位免費午餐／海鮮拼盤","XS 增肌易","The Holiday Cheers Gift Box","洪家班茅台鎮醬香白酒 · 洪匠（5 年陳釀勾調）","象拔蚌刺身","Winter Wonderland Christmas Hamper","洪家班茅台鎮醬香白酒 · 金匠（10 年陳釀勾調）","海味禮盒","珍品鮑盆菜（中）","鐵板班馬瀨尿蝦套餐（2 位）","小紅書博主宣傳套餐 · 3 位（10,000+ 粉絲）","小紅書博主宣傳套餐 · 7 位（10,000+ 粉絲）","小紅書博主宣傳套餐 · 10 位（10,000+ 粉絲）","Lutra AI Tap Card 3 個月試用","家庭飲水機","餐廳濾水系統","生意興隆宴","秋冬金蛇宴套餐","廣東名門龍蝦乳豬宴一席"].forEach(function(n,i){ CAN[n]='z'+(i+1); });
+    if(S.prizes&&S.prizes.length){ var used={}; S.prizes.forEach(function(p){ var id=CAN[p.name]; if(id&&!used[id]){ p.id=id; used[id]=1; } }); } })(); }catch(e){}
+
+  (function(){var B='https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/prizes/';try{S.prizes.forEach(function(p){if(!p.image||/^z\d+$/.test(p.id)){p.image=B+p.id+'.jpg';}});}catch(e){}})();
   if(!S.prizes.length){
     S.prizes=[{"id":"z1","name":"全車精洗 + 室內奈米霧化消毒","total":5,"value":238,"sponsor":"李興軍","chapter":"Supreme","desc":"5 份 · 每份價值 $238","image":""},{"id":"z2","name":"全車水晶打蠟","total":5,"value":268,"sponsor":"李興軍","chapter":"Supreme","desc":"5 份 · 每份價值 $268","image":""},{"id":"z3","name":"凡高廚房 · 2 位免費午餐／海鮮拼盤","total":2,"value":396,"sponsor":"Duncan Vincent","chapter":"Infinity","desc":"2 份 · 每份價值 $396","image":""},{"id":"z4","name":"XS 增肌易","total":2,"value":450,"sponsor":"Lily Wong","chapter":"Infinity","desc":"2 份 · 每份價值 $450","image":""},{"id":"z5","name":"The Holiday Cheers Gift Box","total":5,"value":558,"sponsor":"Eva Yu","chapter":"Infinity","desc":"5 份 · 每份價值 $558","image":""},{"id":"z6","name":"洪家班茅台鎮醬香白酒 · 洪匠（5 年陳釀勾調）","total":1,"value":680,"sponsor":"Billy Or","chapter":"LightHouse","desc":"1 份 · 每份價值 $680","image":""},{"id":"z7","name":"象拔蚌刺身","total":2,"value":798,"sponsor":"Kathy Wong","chapter":"Summit","desc":"2 份 · 每份價值 $798","image":""},{"id":"z8","name":"Winter Wonderland Christmas Hamper","total":5,"value":798,"sponsor":"Eva Yu","chapter":"Infinity","desc":"5 份 · 每份價值 $798","image":""},{"id":"z9","name":"洪家班茅台鎮醬香白酒 · 金匠（10 年陳釀勾調）","total":1,"value":880,"sponsor":"Billy Or","chapter":"LightHouse","desc":"1 份 · 每份價值 $880","image":""},{"id":"z10","name":"海味禮盒","total":2,"value":520,"sponsor":"YY Phoebe","chapter":"Summit","desc":"2 份 · 每份價值 $520","image":""},{"id":"z11","name":"珍品鮑盆菜（中）","total":2,"value":1588,"sponsor":"YC Chai","chapter":"Summit","desc":"2 份 · 每份價值 $1,588","image":""},{"id":"z12","name":"鐵板班馬瀨尿蝦套餐（2 位）","total":1,"value":1788,"sponsor":"Bessie Luk","chapter":"Apex","desc":"1 份 · 每份價值 $1,788","image":""},{"id":"z13","name":"小紅書博主宣傳套餐 · 3 位（10,000+ 粉絲）","total":1,"value":3000,"sponsor":"Kelson Li","chapter":"Summit","desc":"1 份 · 每份價值 $3,000","image":""},{"id":"z14","name":"小紅書博主宣傳套餐 · 7 位（10,000+ 粉絲）","total":1,"value":7000,"sponsor":"Kelson Li","chapter":"Summit","desc":"1 份 · 每份價值 $7,000","image":""},{"id":"z15","name":"小紅書博主宣傳套餐 · 10 位（10,000+ 粉絲）","total":1,"value":10000,"sponsor":"Kelson Li","chapter":"Summit","desc":"1 份 · 每份價值 $10,000","image":""},{"id":"z16","name":"Lutra AI Tap Card 3 個月試用","total":3,"value":5980,"sponsor":"Gary Ng","chapter":"Infinity","desc":"3 份 · 每份價值 $5,980","image":""},{"id":"z17","name":"家庭飲水機","total":5,"value":2999,"sponsor":"Derek Lee","chapter":"Leaders","desc":"5 份 · 每份價值 $2,999","image":""},{"id":"z18","name":"餐廳濾水系統","total":5,"value":5000,"sponsor":"Derek Lee","chapter":"Leaders","desc":"5 份 · 每份價值 $5,000","image":""},{"id":"z19","name":"生意興隆宴","total":1,"value":6888,"sponsor":"Phoebe Chan","chapter":"Summit","desc":"1 份 · 每份價值 $6,888","image":""},{"id":"z20","name":"秋冬金蛇宴套餐","total":1,"value":6888,"sponsor":"Sandy So","chapter":"Supreme","desc":"1 份 · 每份價值 $6,888","image":""},{"id":"z21","name":"廣東名門龍蝦乳豬宴一席","total":1,"value":7988,"sponsor":"Winki Siu","chapter":"Ambition","desc":"1 份 · 每份價值 $7,988","image":""}];
     S.prizes.forEach(function(p,i){ p.image='https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/prizes/z'+(i+1)+'.jpg'; });
@@ -527,6 +531,7 @@ $('#btnPrizes').onclick=()=>{
   function addRow(p){
     p=p||{name:'',desc:'',image:'',total:1};
     const d=document.createElement('div');
+    d.dataset.oldId=p.id||'';
     d.style.cssText='border:1px solid #e3e7f1;border-radius:12px;padding:10px;margin-bottom:10px;background:#fafbff';
     d.innerHTML=`<div style="display:flex;gap:8px">
         <input class="pzName" placeholder="禮品名稱（例：一等獎）" value="${String(p.name||'').replace(/"/g,'&quot;')}" style="flex:1">
@@ -563,10 +568,10 @@ $('#btnPrizes').onclick=()=>{
       const desc=(row.querySelector('.pzDesc').value||'').trim();
       const image=(row.querySelector('.pzImg').value||'').trim();
       const total=Math.max(1,parseInt(row.querySelector('.pzTotal').value||'1',10)||1);
-      const old=(S.prizes[i]||{});
-      if(name) ps.push({id:old.id||('p'+(i+1)),name,desc,image,total,value:old.value||null,sponsor:old.sponsor||'',chapter:old.chapter||''});
+      const old=(S.prizes.find(function(x){return x.id===(row.dataset.oldId||'')})||{});
+      if(name) ps.push({id:old.id||('x'+Date.now()+i),name,desc,image,total,value:old.value||null,sponsor:old.sponsor||'',chapter:old.chapter||''});
     });
-    if(ps.length){ S.prizes=ps; if(!ps.find(p=>p.id===S.sel)) S.sel=ps[0].id; save(); lastGiftPush=null; render(); }
+    if(ps.length){ ps.forEach(function(q){ if(/^z\d+$/.test(q.id)) q.image='https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-assets/prizes/'+q.id+'.jpg'; }); S.prizes=ps; if(!ps.find(p=>p.id===S.sel)) S.sel=ps[0].id; save(); lastGiftPush=null; render(); try{ var _p=prizeById(S.sel)||S.prizes[0]; if(_p) pushAnnounce(_p); }catch(e){} }
     $('#modal').classList.remove('on');
   };
 };
