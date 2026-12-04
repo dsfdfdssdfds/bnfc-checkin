@@ -3,7 +3,7 @@
 <head>
 <script>/* bnfc_ver_guard */
 (function(){
-  var V='16', K='bnfc_ver_draw';
+  var V='17', K='bnfc_ver_draw';
   try{
     if(localStorage.getItem(K)!==V && !/[?&]v=/.test(location.search)){
       localStorage.setItem(K,V);
@@ -576,23 +576,16 @@ $('#btnPrizes').onclick=()=>{
       </div>
       <input class="pzDesc" placeholder="描述（例：$500 現金券）" value="${String(p.desc||'').replace(/"/g,'&quot;')}" style="margin-top:8px">
       <div style="display:flex;gap:8px;margin-top:8px">
-        <input class="pzImg" placeholder="圖片網址 https://…" value="${String(p.image||'').startsWith('data:')?'':String(p.image||'').replace(/"/g,'&quot;')}" style="flex:1">
-        <label class="btn ghost" style="padding:10px 12px;font-size:12.5px;white-space:nowrap;cursor:pointer">上傳圖
-          <input class="pzFile" type="file" accept="image/*" style="display:none">
-        </label>
-        <button class="btn bad" style="padding:10px 12px">✕</button>
+        <button type="button" class="btn ghost pzUp" style="padding:10px 16px;font-size:17px;line-height:1" title="上移">▲</button>
+        <button type="button" class="btn ghost pzDown" style="padding:10px 16px;font-size:17px;line-height:1" title="下移">▼</button>
+        <div style="flex:1"></div>
+<button class="btn bad" style="padding:10px 12px">✕</button>
       </div>
       <div class="pzPreview" style="margin-top:8px"></div>`;
-    const img=d.querySelector('.pzImg'), prev=d.querySelector('.pzPreview');
-    const showPrev=()=>{ const v=img.value.trim(); prev.innerHTML=v?`<img src="${v}" style="max-height:90px;border-radius:8px">`:''; };
-    img.oninput=showPrev;
-    d.querySelector('.pzFile').onchange=(e)=>{
-      const f=e.target.files[0]; if(!f) return;
-      if(f.size>1500000){ alert('圖片太大（上限 1.5MB）'); return; }
-      const fr=new FileReader(); fr.onload=()=>{ img.value=fr.result; showPrev(); }; fr.readAsDataURL(f);
-    };
+        d.querySelector('.pzUp').onclick=()=>{ const x=d.previousElementSibling; if(x) { rows.insertBefore(d,x); } };
+    d.querySelector('.pzDown').onclick=()=>{ const x=d.nextElementSibling; if(x) { rows.insertBefore(x,d); } };
     d.querySelector('.btn.bad').onclick=()=>d.remove();
-    rows.appendChild(d); showPrev();
+    rows.appendChild(d);
   }
   (S.prizes.length?S.prizes:[{}]).forEach(addRow);
   $('#pzAdd').onclick=()=>addRow();
