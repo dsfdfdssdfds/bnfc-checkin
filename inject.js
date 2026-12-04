@@ -48,6 +48,8 @@ if(html!==before) fs.writeFileSync(path.join(root,"index.html"),html);
 
 /* 2) ticket pages */
 const guests=gd.guests||[];
+/* draw console pool: every real ticket with its token, so the console can only draw checked-in guests */
+wr("entries.json", JSON.stringify(guests.filter(g=>g.k).map(g=>({t:String(g.t),n:Number(g.s),c:String(g.c||""),k:String(g.k)}))));
 const tPage=rd("t.html"), sPage=rd("s.html");
 const R2="https://pub-9ed2860515524d65bef009e5554d8c22.r2.dev/bnfc-tickets/";
 const esc=(v)=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");

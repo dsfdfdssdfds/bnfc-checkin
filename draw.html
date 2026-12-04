@@ -35,7 +35,7 @@
   .btn.bad{background:#fdeaea;color:#a52020;border:1.5px solid #f3c9c9}
   main{max-width:760px;margin:0 auto;padding:16px 16px 40px}
   .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
-  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
   .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
   .kpi b{display:block;font-size:24px;color:var(--navy)}
   .kpi span{font-size:11.5px;color:var(--muted)}
@@ -133,10 +133,12 @@
 
     <div id="pane-draw">
       <div class="kpis">
-        <div class="kpi"><b id="kPool">0</b><span>剩餘</span></div>
+        <div class="kpi"><b id="kPool">0</b><span>可抽</span></div>
+        <div class="kpi"><b id="kCheck">—</b><span>已簽到</span></div>
+        <div class="kpi"><b id="kAll">0</b><span>全場</span></div>
         <div class="kpi"><b id="kDrawn">0</b><span>已抽</span></div>
-        <div class="kpi"><b id="kPrizes">0</b><span>獎品數</span></div>
       </div>
+      <div id="chkState" class="small" style="margin:-4px 0 12px;text-align:center;color:#6b7390"></div>
 
       <div class="card">
         <div class="carousel" id="carousel">
@@ -241,7 +243,20 @@ function load(){
   });
 }
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
-const remaining=()=>ENTRIES.filter(e=>!S.drawn[eid(e)]);
+const API='https://bnfc-checkin-api.onrender.com';
+let CHECKED=null, CHK_AT=0, CHK_FAIL=0;
+const checkedIn=e=>!!(CHECKED && CHECKED.has(String(e.k||'')));
+const remaining=()=>ENTRIES.filter(e=>!S.drawn[eid(e)] && checkedIn(e));
+async function refreshChecked(){
+  try{
+    const r=await fetch(API+'/state',{cache:'no-store'});
+    const j=await r.json();
+    const set=new Set();
+    (j.items||[]).forEach(it=>{ if(it&&it[0]) set.add(String(it[0])); });
+    CHECKED=set; CHK_AT=Date.now(); CHK_FAIL=0;
+    return true;
+  }catch(e){ CHK_FAIL=Date.now(); return false; }
+}
 const eid=e=>e.t+'-'+e.n;
 const prizeById=id=>S.prizes.find(p=>p.id===id);
 const prizeUsed=id=>S.log.filter(l=>l.prizeId===id).length;
@@ -273,7 +288,20 @@ $('#pad').addEventListener('click',e=>{
 function render(){
   $('#kPool').textContent=remaining().length;
   $('#kDrawn').textContent=Object.keys(S.drawn).length;
-  $('#kPrizes').textContent=S.prizes.length;
+  const kc=$('#kCheck'); if(kc) kc.textContent = CHECKED? CHECKED.size : '—';
+  const ka=$('#kAll'); if(ka) ka.textContent = ENTRIES.length;
+  const cs=$('#chkState');
+  if(cs){
+    if(CHECKED===null){
+      cs.style.color='#c62828';
+      cs.textContent = CHK_FAIL? '⚠ 讀不到簽到紀錄，暫時不能抽（檢查網絡後會自動重試）' : '正在讀取簽到紀錄…';
+    }else{
+      const age=Math.round((Date.now()-CHK_AT)/1000);
+      const stale=age>20;
+      cs.style.color = stale? '#b26a00' : '#12805c';
+      cs.textContent = (stale?'● 簽到紀錄 ':'● 已連簽到紀錄 ')+age+' 秒前更新 · 只有已簽到嘅人可以抽';
+    }
+  }
 
   // 禮品卡
   const p=prizeById(S.sel) || S.prizes[0];
@@ -332,7 +360,7 @@ $('#tabs').onclick=e=>{
   ['draw','win','gift'].forEach(t=>$('#pane-'+t).classList.toggle('hidden', t!==b.dataset.t));
 };
 
-function drawOne(extra){
+async function drawOne(extra){
   let p;
   if(extra){
     const lastRec=S.log[S.log.length-1];
@@ -342,8 +370,14 @@ function drawOne(extra){
     p=prizeById(S.sel);
   }
   if(!p){ if(S.prizes[0]){ S.sel=S.prizes[0].id; p=S.prizes[0]; render(); } else { alert('未設定禮品'); return; } }
+  await refreshChecked();
+  render();
+  if(CHECKED===null){ alert('未讀到簽到紀錄，暫時不能抽。\n請確認現場網絡後，畫面會自動重試。'); return; }
   const pool=remaining();
-  if(!pool.length){ alert('已經抽完（名單冇剩）'); return; }
+  if(!pool.length){
+    alert(CHECKED.size? '已簽到嘅賓客都抽完（或全部已中獎）' : '未有人簽到，暫時不能抽獎');
+    return;
+  }
   // 防止連按／重複觸發：2.5 秒內只准抽一次
   if(window.__lastDrawAt && (Date.now()-window.__lastDrawAt) < 2500){ return; }
   window.__lastDrawAt = Date.now();
@@ -502,11 +536,14 @@ $('#btnStage2').onclick=()=>window.open('stage.html?v=9','bnfc-stage','width=128
 
 /* init */
 fetch('/entries.json').then(r=>r.json()).then(list=>{
-  ENTRIES=list.map(x=>({t:String(x.t), n:Number(x.n), c:x.c}));
+  ENTRIES=list.map(x=>({t:String(x.t), n:Number(x.n), c:x.c, k:String(x.k||'')}));
   load();
   const last=S.log[S.log.length-1];
   if(last) $('#lastResult').innerHTML=`<div class="no">${last.n}</div><div class="tb">枱 ${last.t} · ${last.c}</div><div class="pz">${last.prize}</div>`;
   render();
+  refreshChecked().then(render);
+  setInterval(()=>{ refreshChecked().then(render); }, 15000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshChecked().then(render); });
 }).catch(()=>{ $('#lastResult').innerHTML='<div class="muted">載入名單失敗</div>'; });
 })();
 </script>
