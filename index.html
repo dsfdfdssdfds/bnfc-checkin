@@ -10906,6 +10906,46 @@ renderMini();
   }
   setTimeout(chk,8000);
   setInterval(chk,60000);
+
+/* ---- 相機長駐：唔會因為閒置、鎖屏、切出去而熄 ---- */
+(function(){
+  const scanning=()=>{ const s=$('#stage'); return !!s && s.classList.contains('on'); };
+  function camLive(){
+    try{
+      const v=$('#cam');
+      if(!stream || !v) return false;
+      const t=stream.getVideoTracks()[0];
+      if(!t || t.readyState!=='live') return false;
+      if(v.readyState<2 || !v.videoWidth) return false;
+      return true;
+    }catch(e){ return false; }
+  }
+  function relock(){
+    try{
+      if(!('wakeLock' in navigator)) return;
+      if(document.visibilityState!=='visible') return;
+      if(wakeLock && !wakeLock.released) return;
+      navigator.wakeLock.request('screen').then(l=>{ wakeLock=l; l.addEventListener('release',()=>{ wakeLock=null; }); }).catch(()=>{});
+    }catch(e){}
+    try{ const v=$('#cam'); if(v && v.paused) v.play().catch(()=>{}); }catch(e){}
+  }
+  let restarting=false;
+  function restart(){
+    if(restarting || !scanning()) return;
+    if(camLive()){ relock(); return; }
+    restarting=true;
+    try{ closeCam(); }catch(e){}
+    setTimeout(function(){
+      Promise.resolve(openCam()).then(function(){ restarting=false; setTimeout(relock,300); }).catch(function(){ restarting=false; });
+    }, 300);
+  }
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ relock(); setTimeout(restart,500); } });
+  window.addEventListener('focus',function(){ relock(); setTimeout(restart,500); });
+  window.addEventListener('pageshow',function(){ setTimeout(restart,500); });
+  setInterval(function(){ if(scanning()){ relock(); if(!camLive()) restart(); } }, 2000);
+  window.__bnfcCam = { relock, restart, camLive };
+})();
+
 })();
 </script>
 </body>
