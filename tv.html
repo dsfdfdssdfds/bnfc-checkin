@@ -229,6 +229,7 @@ function renderGift(g){
     ${metaLine?`<div class="gmeta">${metaLine}</div>`:''}
     ${leftBadge}
   `;
+  try{ if(window.RT) RT.send({type:'tvshow', t:Date.now(), gift:{id:g.id||'', name:g.name||''}}); }catch(e){}
 }
 fetch('/entries.json').then(r=>r.json()).then(list=>{ ENTRIES=list; }).catch(()=>{});
 function startSpin(prize, ms){
