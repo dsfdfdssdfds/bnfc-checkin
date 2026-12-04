@@ -10560,6 +10560,8 @@ if(!S||!S.guests) S=seed();
 S.roster=ROSTER_VER;
 const save=()=>localStorage.setItem(KEY, JSON.stringify(S));
 const arrived=()=>S.guests.filter(g=>g.status==='in').length;
+/* BNFC_SYNC_EXPOSE: sync.js 靠這個讀寫頁面狀態（多部手機共用同一份報到紀錄） */
+try { window.__bnfc = { get S(){ return S; }, save: save, get renderMini(){ return renderMini; }, get renderAdmin(){ return renderAdmin; }, get updateCamCount(){ return updateCamCount; }, arrived: arrived }; } catch (e) { console.log('expose fail', e); }
 
 /* ---- 畫面 ---- */
 function show(id){
@@ -10946,8 +10948,6 @@ renderMini();
   window.__bnfcCam = { relock, restart, camLive };
 })();
 
-/* BNFC_SYNC_EXPOSE: 讓 sync.js 讀寫頁面狀態（多部手機共用同一份報到紀錄） */
-try { window.__bnfc = { S: S, save: save, renderMini: renderMini, renderAdmin: renderAdmin, updateCamCount: updateCamCount, arrived: arrived }; } catch (e) { console.log('expose fail', e); }
 
 })();
 </script>
