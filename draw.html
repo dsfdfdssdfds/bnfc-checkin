@@ -218,7 +218,7 @@ RT.init({room:ROOM,
         RT.send({type:'mode', m:'draw', t:Date.now()}, true);
         if(p){
           var left=Math.max(0,(p.total||0)-prizeUsed(p.id));
-          RT.send({type:'sync', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:left, image:p.image||''}}, true);
+          RT.send({type:'sync', t:Date.now(), gift:{name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', total:p.total||null, left:left, image:''}}, true);
         }
       }
     }catch(e){}
@@ -236,7 +236,7 @@ function pushSync(p){
   if(!p) return;
   const __left=Math.max(0,(p.total||0)-prizeUsed(p.id));
   pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
-  pushRemote({type:'sync', t:Date.now(), gift:{id:p.id, name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
+  pushRemote({type:'sync', t:Date.now(), gift:{id:p.id, name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:''}}, true);
 }
 /* 操作員明確揀／換獎品：電視一定要跟住轉 */
 function pushAnnounce(p){
@@ -245,10 +245,11 @@ function pushAnnounce(p){
   lastGiftPush=null;
   var _ts=document.getElementById('tvState'); if(_ts){ _ts.style.color='#6b7390'; _ts.textContent='… 已通知電視，等確認'; }
   pushRemote({type:'mode', m:'draw', t:Date.now()}, true);
-  pushRemote({type:'announce', t:Date.now(), gift:{id:p.id, name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:p.image||''}}, true);
+  pushRemote({type:'announce', t:Date.now(), gift:{id:p.id, name:p.name, desc:p.desc||'', sponsor:p.sponsor||'', chapter:p.chapter||'', value:p.value||null, total:p.total||null, left:__left, image:''}}, true);
 }
 
 let ENTRIES=[];
+/* prize image stripped */
 let S={prizes:[], drawn:{}, log:[], sel:null};
 
 function load(){
@@ -287,7 +288,7 @@ function load(){
         var byName=resolve(p.name);
         var pick='';
         if(byName&&!used[byName]){ pick=byName; }
-        if(pick){ p.id=pick; used[pick]=1; p.image=B+pick+'.jpg'; }
+        if(pick){ p.id=pick; used[pick]=1; p.image='';; }
         else { if(oldId&&!used[oldId]) used[oldId]=1; p.image=''; }
       });
       try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e2){}
