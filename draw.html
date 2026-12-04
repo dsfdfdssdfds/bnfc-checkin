@@ -101,7 +101,7 @@
 </head>
 <body>
 <header>
-  <div><div class="t">BNFC 晚宴抽獎</div><div class="s">控制台 · v13</div></div>
+  <div><div class="t">BNFC 晚宴抽獎</div><div class="s">控制台 · v15</div></div>
   <div style="display:flex;gap:8px;align-items:center">
     <a class="btn" href="/draw/" style="padding:8px 12px;font-size:13px;text-decoration:none">抽獎</a>
     <a class="btn ghost" href="/bingo/" style="padding:8px 12px;font-size:13px;text-decoration:none">Bingo</a>
@@ -149,9 +149,8 @@
         </div>
         <div class="drawrow">
           <button class="btn ghost" id="btnExtra">補抽</button>
-          <button class="drawbtn" id="btnNext">抽下一個</button>
+          <button class="drawbtn" id="btnNext">抽一個</button>
         </div>
-        <button class="btn ghost" id="btnNextPrize" style="width:100%;margin-top:10px;padding:14px;font-size:15px">下一個獎品 →</button>
         <div id="tvState" class="small" style="text-align:center;margin:8px 0 0;color:#6b7390"></div>
         <button id="btnReset" style="width:100%;margin-top:12px;padding:13px;font-size:14px;font-weight:700;color:#fff;background:#8e1f1f;border:0;border-radius:12px;letter-spacing:1px">重設抽獎（清空名單）</button>
         <button class="btn ghost" id="btnStage2" style="width:100%;margin-top:10px;padding:14px;font-size:15px">開啟大螢幕（投影用）</button>
@@ -367,7 +366,7 @@ function render(){
       return `<div class="row" data-pick="${p.id}"${on}><div><b>${p.name}</b></div><div class="small muted">共 ${p.total} · 已抽 ${used} · 剩 ${Math.max(0,p.total-used)}</div></div>`;
     }).join('') : '<div class="small muted">未有禮品，按「編輯」加入</div>';
     gl.querySelectorAll('[data-pick]').forEach(r=>r.onclick=()=>{
-      S.sel=r.dataset.pick; announced=false; const _bn=$('#btnNext'); if(_bn){ _bn.textContent='抽下一個'; _bn.classList.remove('ready'); } save(); render();
+      S.sel=r.dataset.pick; announced=false; const _bn=$('#btnNext'); if(_bn){ _bn.textContent='抽一個'; _bn.classList.remove('ready'); } save(); render();
       try{ pushAnnounce(prizeById(S.sel)); }catch(e){}
     });
   }
@@ -379,6 +378,16 @@ $('#tabs').onclick=e=>{
   $$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
   ['draw','win','gift'].forEach(t=>$('#pane-'+t).classList.toggle('hidden', t!==b.dataset.t));
 };
+
+function nextPrizeWithStock(fromId){
+  const n=S.prizes.length; if(!n) return null;
+  let idx=S.prizes.findIndex(x=>x.id===fromId); if(idx<0) idx=-1;
+  for(let k=1;k<=n;k++){
+    const cand=S.prizes[(idx+k)%n];
+    if(prizeUsed(cand.id) < cand.total) return cand;
+  }
+  return null;
+}
 
 async function drawOne(extra){
   let p;
@@ -403,10 +412,10 @@ async function drawOne(extra){
   window.__lastDrawAt = Date.now();
   const used=prizeUsed(p.id);
   if(!extra && used>=p.total){
-    const anyLeft=S.prizes.some(x=>prizeUsed(x.id)<x.total);
-    if(!anyLeft){ alert('所有禮品已抽完；可撳「補抽」，或去「禮品」加數量'); return; }
-    alert('「'+p.name+'」已抽完 '+p.total+' 份。\n請按「下一個獎品 →」繼續（控制台唔會自動跳）');
-    return;
+    const cand=nextPrizeWithStock(p.id);
+    if(!cand){ alert('所有禮品已抽完；可撳「補抽」，或去「禮品」加數量'); return; }
+    S.sel=cand.id; save(); render(); animateGift(); pushAnnounce(cand);
+    p=cand;
   }
 
   const btn=$('#btnNext'), btnX=$('#btnExtra'); btn.disabled=true; if(btnX) btnX.disabled=true;
@@ -436,22 +445,8 @@ async function drawOne(extra){
   const guard=setTimeout(finish, 6000);
 }
 $('#btnNext').onclick=()=>{
-  if(!announced){
-    let p=prizeById(S.sel);
-    if(p && prizeUsed(p.id)>=p.total){
-      const anyLeft=S.prizes.some(x=>prizeUsed(x.id)<x.total);
-      alert('「'+p.name+'」已抽完 '+p.total+' 份。\n'+(anyLeft?'請按「下一個獎品 →」繼續。':'所有禮品已抽完。'));
-      return;
-    }
-    if(!p) return;
-    announced=true;
-    pushAnnounce(p);
-    const b=$('#btnNext'); b.textContent='抽！'; b.classList.add('ready');
-    animateGift();
-    return;
-  }
   announced=false;
-  const b=$('#btnNext'); b.textContent='抽下一個'; b.classList.remove('ready');
+  const b=$('#btnNext'); b.textContent='抽一個'; b.classList.remove('ready');
   drawOne(false);
 };
 $('#btnExtra').onclick=()=>drawOne(true);
@@ -470,7 +465,7 @@ let rstT=0;
     }
     rstT=0; b.textContent=LABEL;
     S.log=[]; S.drawn={}; S.sel=(S.prizes[0]&&S.prizes[0].id)||S.sel; announced=false; save();
-    const nb=document.getElementById('btnNext'); if(nb){ nb.textContent='抽下一個'; nb.classList.remove('ready'); }
+    const nb=document.getElementById('btnNext'); if(nb){ nb.textContent='抽一個'; nb.classList.remove('ready'); }
     const res=document.getElementById('lastResult'); if(res) res.innerHTML='<div class="muted">未有結果</div>';
     render();
     try{ pushRemote({type:'release', t:Date.now()}); }catch(e){}
@@ -483,7 +478,7 @@ let rstT=0;
 function nextGift(){
   if(!S.prizes.length) return;
   announced=false;
-  const b=$('#btnNext'); if(b){ b.textContent='抽下一個'; b.classList.remove('ready'); }
+  const b=$('#btnNext'); if(b){ b.textContent='抽一個'; b.classList.remove('ready'); }
   let idx=S.prizes.findIndex(x=>x.id===S.sel); if(idx<0) idx=0;
   const n=S.prizes.length;
   idx=(idx+1)%n;
