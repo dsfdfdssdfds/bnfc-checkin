@@ -286,10 +286,9 @@ function load(){
         var oldId=(p.id&&/^z[0-9]+$/.test(p.id))?p.id:'';
         var byName=resolve(p.name);
         var pick='';
-        if(byName&&!used[byName]) pick=byName;
-        else if(oldId&&!used[oldId]) pick=oldId;
+        if(byName&&!used[byName]){ pick=byName; }
         if(pick){ p.id=pick; used[pick]=1; p.image=B+pick+'.jpg'; }
-        else { p.image=''; }
+        else { if(oldId&&!used[oldId]) used[oldId]=1; p.image=''; }
       });
       try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e2){}
     }
